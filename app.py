@@ -1,4 +1,5 @@
 import sqlite3
+import base64
 import calendar
 from datetime import date, datetime, timedelta
 import contextlib
@@ -17,9 +18,13 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Controle ART", layout="wide", page_icon="🚛")
-
 APP_DIR = Path(__file__).resolve().parent
+CAMINHAO_ICON = APP_DIR / "caminhao_articulado.svg"
+CAMINHAO_ICON_DATA = base64.b64encode(CAMINHAO_ICON.read_bytes()).decode("ascii")
+CAMINHAO_ICON_SRC = f"data:image/svg+xml;base64,{CAMINHAO_ICON_DATA}"
+
+st.set_page_config(page_title="Controle ART", layout="wide", page_icon=str(CAMINHAO_ICON))
+
 DB = str(APP_DIR / "controle_viagens.db")
 UPLOADS_DIR = APP_DIR / "uploads"
 
@@ -656,16 +661,17 @@ def proteger_abertura_sistema():
             animation: art-login-rise 0.5s ease-out;
         }
         .art-login-brand .icon {
-            font-size: 2.4rem;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 70px; height: 70px;
-            border-radius: 20px;
+            width: 190px; height: 82px;
+            border-radius: 14px;
+            padding: 8px 12px;
             background: linear-gradient(135deg, #1b6ca8 0%, #00a6a6 100%);
             box-shadow: 0 10px 26px rgba(0,0,0,0.28);
             margin-bottom: 12px;
         }
+        .art-login-brand .icon img { width: 100%; height: 100%; object-fit: contain; }
         .art-login-brand h1 {
             color: #ffffff;
             font-size: 1.5rem;
@@ -727,17 +733,17 @@ def proteger_abertura_sistema():
         }
         @media (max-width: 480px) {
             .main .block-container { padding-top: 7vh !important; }
-            .art-login-brand .icon { width: 58px; height: 58px; font-size: 2.0rem; border-radius: 16px; }
+            .art-login-brand .icon { width: 160px; height: 70px; border-radius: 14px; }
             .art-login-brand h1 { font-size: 1.25rem; }
             div[data-testid="stForm"] { padding: 22px 18px 16px !important; }
         }
         </style>
         <div class="art-login-brand">
-            <div class="icon">🚛</div>
+            <div class="icon"><img src="{CAMINHAO_ICON_SRC}" alt="Caminhao Scania com tanque articulado"></div>
             <h1>Controle ART</h1>
             <p>Gestão de Viagens &amp; Frota</p>
         </div>
-        """,
+        """.replace("{CAMINHAO_ICON_SRC}", CAMINHAO_ICON_SRC),
         unsafe_allow_html=True,
     )
 
@@ -1900,6 +1906,8 @@ def init_db():
             c.execute("ALTER TABLE controle_trocas ADD COLUMN descricao_veiculo TEXT")
         if "dias_alerta" not in colunas_trocas:
             c.execute("ALTER TABLE controle_trocas ADD COLUMN dias_alerta INTEGER DEFAULT 30")
+        if "ignorar_popup" not in colunas_trocas:
+            c.execute("ALTER TABLE controle_trocas ADD COLUMN ignorar_popup INTEGER DEFAULT 0")
         # Preenche descrição do veículo para registros antigos com base na placa
         c.execute(
             """UPDATE controle_trocas
@@ -2184,7 +2192,7 @@ st.markdown(
         background: rgba(0,166,166,0.12);
         border-radius: 50%;
     }
-    .art-header-icon { font-size: 2.4rem; line-height: 1; position: relative; z-index: 1; }
+    .art-header-icon { display: block; width: 132px; height: auto; flex: 0 0 auto; position: relative; z-index: 1; }
     .art-header-text { position: relative; z-index: 1; }
     .art-header-text h1 {
         margin: 0;
@@ -2463,7 +2471,7 @@ st.markdown(
             padding-right: calc(0.5rem + env(safe-area-inset-right, 0px)) !important;
         }
         .art-header { padding: 11px 14px; gap: 10px; }
-        .art-header-icon { font-size: 1.8rem; }
+        .art-header-icon { width: 108px; }
         .art-header-text h1 { font-size: 1.05rem; }
         .art-header-text p { font-size: 0.68rem; }
         div[data-testid="stAppViewContainer"] { overflow-x: hidden; }
@@ -2573,10 +2581,10 @@ st.markdown(
 )
 
 st.markdown(
-    """
+    f"""
     <div id="art-top"></div>
     <div class="art-header">
-        <div class="art-header-icon">🚛</div>
+        <img class="art-header-icon" src="{CAMINHAO_ICON_SRC}" alt="Caminhao Scania com tanque articulado">
         <div class="art-header-text">
             <h1>ART</h1>
             <p>Sistema de Gestão Operacional &nbsp;·&nbsp; Viagens &amp; Financeiro</p>
@@ -2965,6 +2973,7 @@ if not st.session_state.popup_trocas_exibido:
                    LEFT JOIN veiculos v
                      ON UPPER(TRIM(v.placa)) = UPPER(TRIM(ct.veiculo_placa))
                    WHERE data_vencimento IS NOT NULL
+                     AND COALESCE(ct.ignorar_popup, 0) = 0
                    ORDER BY date(data_vencimento) ASC""",
                 c,
             )
@@ -8851,13 +8860,33 @@ with aba13:
                 opcoes_filtro_troca = ["Todos"] + sorted(
                     [v for v in df_t["veiculo_label_filtro"].dropna().unique().tolist() if str(v).strip()]
                 )
-                filtro_veiculo_troca = st.selectbox(
+                fcol_veic, fcol_serv = st.columns(2)
+                filtro_veiculo_troca = fcol_veic.selectbox(
                     "Filtrar por Veículo",
                     opcoes_filtro_troca,
                     key="filtro_veiculo_troca",
                 )
                 if filtro_veiculo_troca != "Todos":
                     df_t = df_t[df_t["veiculo_label_filtro"] == filtro_veiculo_troca]
+
+                opcoes_filtro_servico_troca = ["Todos"] + sorted(
+                    [v for v in df_t["tipo_servico"].dropna().unique().tolist() if str(v).strip()]
+                )
+                filtro_servico_troca = fcol_serv.selectbox(
+                    "Filtrar por Tipo de Serviço",
+                    opcoes_filtro_servico_troca,
+                    key="filtro_servico_troca",
+                )
+                if filtro_servico_troca != "Todos":
+                    df_t = df_t[df_t["tipo_servico"] == filtro_servico_troca]
+
+                hoje_troca = date.today()
+                df_t["_dt_venc_calc"] = pd.to_datetime(df_t["data_vencimento"], errors="coerce").dt.date
+                somente_trocas_vencidas = st.checkbox("🔴 Mostrar somente trocas vencidas", key="trocas_somente_vencidas")
+                if somente_trocas_vencidas:
+                    df_t = df_t[df_t["_dt_venc_calc"].notna() & (df_t["_dt_venc_calc"] < hoje_troca)]
+                    if df_t.empty:
+                        st.success("Nenhuma troca vencida no momento. 🎉")
 
             if not df_t.empty:
                 hoje_troca = date.today()
@@ -8899,14 +8928,32 @@ with aba13:
                                     st.error(f"Já venceu o prazo de {dias_alerta_troca} dias (há {abs(dias_para_vencer_troca)} dia(s)).")
                                 else:
                                     st.warning(f"Vencido há {abs(dias_para_vencer_troca)} dia(s).")
-                        
+
+                                ignorar_popup_atual_troca = bool(int(r.get("ignorar_popup") or 0))
+                                ignorar_popup_novo_troca = st.checkbox(
+                                    "🔕 Não mostrar este item no popup de vencimento",
+                                    value=ignorar_popup_atual_troca,
+                                    key=f"troca_ignorar_popup_{r['id']}",
+                                )
+                                if ignorar_popup_novo_troca != ignorar_popup_atual_troca:
+                                    with conn() as c:
+                                        c.execute(
+                                            "UPDATE controle_trocas SET ignorar_popup=? WHERE id=?",
+                                            (1 if ignorar_popup_novo_troca else 0, int(r["id"])),
+                                        )
+                                    limpar_cache_trocas()
+                                    st.rerun()
+
                             st.info(f"**Detalhes:** {r['detalhes'] or 'Sem observações'}")
                         
-                            b1, b2 = st.columns(2)
+                            b1, b2, b3 = st.columns(3)
                             if b1.button("✏️ EDITAR", key=f"btn_ed_t_{r['id']}", use_container_width=True):
                                 st.session_state[ed_key_t] = True
                                 st.rerun()
-                            if b2.button("🗑️ EXCLUIR", key=f"btn_del_t_{r['id']}", type="primary", use_container_width=True):
+                            if b2.button("📄 DUPLICAR", key=f"btn_dup_t_{r['id']}", use_container_width=True):
+                                st.session_state["troca_duplicando_id"] = int(r["id"])
+                                st.rerun()
+                            if b3.button("🗑️ EXCLUIR", key=f"btn_del_t_{r['id']}", type="primary", use_container_width=True):
                                 st.session_state["troca_excluir_confirmar_id"] = int(r["id"])
                                 st.rerun()
 
@@ -8929,6 +8976,70 @@ with aba13:
                             ):
                                 st.session_state["troca_excluir_confirmar_id"] = None
                                 st.rerun()
+
+                        elif st.session_state.get("troca_duplicando_id") == int(r["id"]):
+                            st.markdown(f"**📄 Duplicando — base ID {int(r['id'])}**")
+                            with st.form(f"form_dup_t_{r['id']}"):
+                                opcoes_veiculos_troca_dup = lista_veiculos_full if lista_veiculos_full else apenas_placas
+                                placa_atual_dup = str(r.get("veiculo_placa") or "").strip()
+                                desc_atual_dup = str(r.get("descricao_veiculo") or "").strip()
+                                veiculo_label_atual_dup = f"{placa_atual_dup} - {desc_atual_dup}" if desc_atual_dup else placa_atual_dup
+                                if veiculo_label_atual_dup and veiculo_label_atual_dup not in opcoes_veiculos_troca_dup:
+                                    opcoes_veiculos_troca_dup = list(opcoes_veiculos_troca_dup) + [veiculo_label_atual_dup]
+                                idx_veic_dup = opcoes_veiculos_troca_dup.index(veiculo_label_atual_dup) if veiculo_label_atual_dup in opcoes_veiculos_troca_dup else 0
+                                veic_t_dup = st.selectbox(
+                                    "Veículo (Placa - Descrição)", opcoes_veiculos_troca_dup, index=idx_veic_dup,
+                                    key=f"troca_veic_dup_{r['id']}",
+                                )
+                                if " - " in str(veic_t_dup):
+                                    dup_placa, dup_desc = str(veic_t_dup).split(" - ", 1)
+                                else:
+                                    dup_placa, dup_desc = str(veic_t_dup), ""
+
+                                opcoes_servicos_dup = list(lista_servicos_troca)
+                                tipo_servico_atual_dup = str(r["tipo_servico"] or "").strip()
+                                if tipo_servico_atual_dup and tipo_servico_atual_dup not in opcoes_servicos_dup:
+                                    opcoes_servicos_dup.append(tipo_servico_atual_dup)
+                                idx_serv_dup = opcoes_servicos_dup.index(tipo_servico_atual_dup) if tipo_servico_atual_dup in opcoes_servicos_dup else 0
+                                dup_serv = st.selectbox("Tipo de Serviço", opcoes_servicos_dup, index=idx_serv_dup, key=f"troca_serv_dup_{r['id']}")
+
+                                cd1, cd2 = st.columns(2)
+                                dup_dt_s = cd1.date_input("Data do Serviço", value=date.today(), format="DD/MM/YYYY")
+                                dup_km_a = cd2.number_input("KM Atual", value=float(r['km_atual'] or 0))
+
+                                cd3, cd4, cd5 = st.columns(3)
+                                dup_km_p = cd3.number_input("Próxima KM", value=float(r['km_proxima'] or 0))
+                                d_v_v_dup = datetime.strptime(r['data_vencimento'], '%Y-%m-%d').date() if r['data_vencimento'] else datetime.now().date()
+                                dup_dt_v = cd4.date_input("Vencimento (Data)", value=d_v_v_dup, format="DD/MM/YYYY")
+                                dup_dias_alerta = cd5.number_input(
+                                    "Ativar popup faltando (dias)",
+                                    min_value=0,
+                                    max_value=365,
+                                    value=int(r.get("dias_alerta") or 30),
+                                    step=1,
+                                )
+
+                                dup_det = st.text_area("Detalhes", value=r['detalhes'] or "")
+
+                                bd1, bd2 = st.columns(2)
+                                gravar_dup_troca = bd1.form_submit_button("💾 Gravar Cópia", use_container_width=True, type="primary")
+                                cancelar_dup_troca = bd2.form_submit_button("❌ Cancelar", use_container_width=True)
+
+                                if cancelar_dup_troca:
+                                    st.session_state["troca_duplicando_id"] = None
+                                    st.rerun()
+                                if gravar_dup_troca:
+                                    with conn() as c:
+                                        c.execute(
+                                            """INSERT INTO controle_trocas
+                                               (tipo_servico, data_servico, veiculo_placa, descricao_veiculo, km_atual, km_proxima, detalhes, data_vencimento, dias_alerta)
+                                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                            (dup_serv, dup_dt_s.isoformat(), dup_placa, dup_desc, dup_km_a, dup_km_p, dup_det, dup_dt_v.isoformat(), int(dup_dias_alerta)),
+                                        )
+                                    limpar_cache_trocas()
+                                    st.session_state["troca_duplicando_id"] = None
+                                    alerta_gravado("✅ Registro duplicado com sucesso!")
+                                    st.rerun()
                         else:
                             # --- EDIÇÃO ---
                             with st.form(f"form_ed_t_{r['id']}"):
@@ -10907,7 +11018,7 @@ with aba17:
 
                 fc1, fc2, fc3 = st.columns(3)
                 cp_dt_emissao = fc1.date_input("Data Emissão", value=date.today(), format="DD/MM/YYYY", key="cp_dt_emissao_form")
-                cp_dt_venc = fc2.date_input("Data Vencimento *", value=date.today() + timedelta(days=30), format="DD/MM/YYYY", key="cp_dt_venc_form")
+                cp_dt_venc = fc2.date_input("Data Vencimento *", value=date.today(), format="DD/MM/YYYY", key="cp_dt_venc_form")
                 cp_valor = fc3.number_input("Valor (R$) *", min_value=0.01, step=0.01, format="%.2f", key="cp_valor_form")
 
                 cp_obs = st.text_area("Observação", height=60, key="cp_obs_form")
@@ -11516,7 +11627,7 @@ with aba_cr:
 
                 gc1, gc2, gc3 = st.columns(3)
                 cr_dt_emissao = gc1.date_input("Data Emissão", value=date.today(), format="DD/MM/YYYY", key="cr_dt_emissao_form")
-                cr_dt_venc = gc2.date_input("Data Vencimento *", value=date.today() + timedelta(days=30), format="DD/MM/YYYY", key="cr_dt_venc_form")
+                cr_dt_venc = gc2.date_input("Data Vencimento *", value=date.today(), format="DD/MM/YYYY", key="cr_dt_venc_form")
                 cr_valor = gc3.number_input("Valor (R$) *", min_value=0.01, step=0.01, format="%.2f", key="cr_valor_form")
 
                 cr_obs = st.text_area("Observação", height=60, key="cr_obs_form")
