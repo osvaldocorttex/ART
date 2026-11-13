@@ -24,6 +24,7 @@ CAMINHAO_ICON_DATA = base64.b64encode(CAMINHAO_ICON.read_bytes()).decode("ascii"
 CAMINHAO_ICON_SRC = f"data:image/svg+xml;base64,{CAMINHAO_ICON_DATA}"
 
 st.set_page_config(page_title="Controle ART", layout="wide", page_icon=str(CAMINHAO_ICON))
+st.session_state.pop("_rerun_apos_gravacao", None)
 
 DB = str(APP_DIR / "controle_viagens.db")
 UPLOADS_DIR = APP_DIR / "uploads"
@@ -142,6 +143,7 @@ def normalizar_tipo_combustivel(valor):
 def alerta_gravado(mensagem="✅ Gravado com sucesso!"):
     limpar_cache_app()
     st.session_state["_flash_gravado_msg"] = mensagem
+    st.session_state["_rerun_apos_gravacao"] = True
     st.success(mensagem)
     st.toast(mensagem, icon="✅")
 
@@ -267,6 +269,29 @@ def conn():
     c.execute("PRAGMA cache_size=-64000")
     c.execute("PRAGMA mmap_size=268435456")
     return c
+
+
+def criar_backup_banco():
+    diretorio_backup = APP_DIR / "BKP"
+    diretorio_backup.mkdir(parents=True, exist_ok=True)
+    identificador = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    caminho_backup = diretorio_backup / f"controle_viagens_{identificador}.db"
+    caminho_temporario = caminho_backup.with_suffix(".db.tmp")
+
+    try:
+        with contextlib.closing(sqlite3.connect(DB, timeout=30)) as origem:
+            with contextlib.closing(sqlite3.connect(caminho_temporario, timeout=30)) as destino:
+                origem.backup(destino)
+                resultado = destino.execute("PRAGMA integrity_check").fetchone()
+                if not resultado or resultado[0] != "ok":
+                    raise sqlite3.DatabaseError("A verificação de integridade do backup falhou.")
+        caminho_temporario.replace(caminho_backup)
+    except (OSError, sqlite3.Error):
+        with contextlib.suppress(OSError):
+            caminho_temporario.unlink()
+        raise
+
+    return caminho_backup
 
 
 ABAS_SISTEMA = [
@@ -481,6 +506,51 @@ def validar_usuario_sistema(usuario, senha):
     return None
 
 
+DURACAO_LEMBRAR_LOGIN_DIAS = 30
+
+
+def criar_token_lembrar_login(usuario_id):
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    agora = datetime.now()
+    expira = agora + timedelta(days=DURACAO_LEMBRAR_LOGIN_DIAS)
+    with conn() as c:
+        c.execute(
+            "INSERT INTO lembrar_login_tokens (usuario_id, token_hash, data_criacao, data_expiracao) VALUES (?, ?, ?, ?)",
+            (int(usuario_id), token_hash, agora.isoformat(), expira.isoformat()),
+        )
+    return token
+
+
+def validar_token_lembrar_login(token):
+    if not token:
+        return None
+    token_hash = hashlib.sha256(str(token).encode("utf-8")).hexdigest()
+    with conn() as c:
+        row = c.execute(
+            """SELECT u.id, u.usuario, u.is_admin, u.somente_leitura, t.data_expiracao
+               FROM lembrar_login_tokens t
+               JOIN usuarios_sistema u ON u.id = t.usuario_id
+               WHERE t.token_hash=? AND u.ativo=1""",
+            (token_hash,),
+        ).fetchone()
+    if not row:
+        return None
+    try:
+        if datetime.fromisoformat(row["data_expiracao"]) < datetime.now():
+            with conn() as c:
+                c.execute("DELETE FROM lembrar_login_tokens WHERE token_hash=?", (token_hash,))
+            return None
+    except (TypeError, ValueError):
+        return None
+    return row
+
+
+def revogar_tokens_lembrar_login(usuario_id):
+    with conn() as c:
+        c.execute("DELETE FROM lembrar_login_tokens WHERE usuario_id=?", (int(usuario_id),))
+
+
 def alterar_senha_usuario_sistema(usuario_id, nova_senha):
     if len(str(nova_senha or "")) < 4:
         return False, "A senha deve ter pelo menos 4 caracteres."
@@ -489,6 +559,7 @@ def alterar_senha_usuario_sistema(usuario_id, nova_senha):
             "UPDATE usuarios_sistema SET senha_hash=? WHERE id=?",
             (gerar_hash_senha(nova_senha), int(usuario_id)),
         )
+    revogar_tokens_lembrar_login(usuario_id)
     return True, "Senha alterada com sucesso."
 
 
@@ -531,6 +602,7 @@ def atualizar_usuario_sistema(
                     "UPDATE usuarios_sistema SET usuario=?, senha_hash=?, is_admin=?, ativo=?, somente_leitura=? WHERE id=?",
                     (usuario_limpo, gerar_hash_senha(nova_senha), admin_int, ativo_int, leitura_int, usuario_id),
                 )
+                revogar_tokens_lembrar_login(usuario_id)
             else:
                 c.execute(
                     "UPDATE usuarios_sistema SET usuario=?, is_admin=?, ativo=?, somente_leitura=? WHERE id=?",
@@ -551,6 +623,7 @@ def deletar_usuario_sistema(usuario_id):
         c.execute("DELETE FROM estacoes_trabalho WHERE usuario_id=?", (usuario_id,))
         c.execute("DELETE FROM usuario_placas_liberadas WHERE usuario_id=?", (usuario_id,))
         c.execute("DELETE FROM usuario_abas_liberadas WHERE usuario_id=?", (usuario_id,))
+        c.execute("DELETE FROM lembrar_login_tokens WHERE usuario_id=?", (usuario_id,))
         c.execute("DELETE FROM usuarios_sistema WHERE id=?", (usuario_id,))
     return True, "Usuário deletado com sucesso."
 
@@ -629,6 +702,11 @@ def gravar_tudo_e_fechar_sistema():
 def proteger_abertura_sistema():
     if st.session_state.get("acesso_liberado"):
         return
+
+    token_lembrar_cookie = st.context.cookies.get("art_lembrar_login")
+    row_lembrado = None
+    if token_lembrar_cookie and not st.session_state.get("lembrar_login_recusado"):
+        row_lembrado = validar_token_lembrar_login(token_lembrar_cookie)
 
     primeiro_acesso = not existem_usuarios_sistema()
 
@@ -747,6 +825,55 @@ def proteger_abertura_sistema():
         unsafe_allow_html=True,
     )
 
+    if row_lembrado and not primeiro_acesso:
+        usuario_admin_lembrado = bool(int(row_lembrado["is_admin"] or 0) == 1)
+        usuario_somente_leitura_lembrado = (not usuario_admin_lembrado) and bool(int(row_lembrado["somente_leitura"] or 0) == 1)
+
+        st.markdown(
+            '<p class="art-login-caption">Login salvo neste navegador. Confirme para continuar.</p>',
+            unsafe_allow_html=True,
+        )
+        with st.form("form_confirmar_login_lembrado"):
+            st.text_input("Usuário", value=row_lembrado["usuario"], disabled=True)
+            st.text_input("Senha", value="••••••••••", type="password", disabled=True)
+            confirmar_lembrado = st.form_submit_button(
+                f"Abrir sistema como {row_lembrado['usuario']}", type="primary", use_container_width=True
+            )
+        trocar_usuario_lembrado = st.button("Não é você? Entrar com outro usuário", use_container_width=True)
+
+        if trocar_usuario_lembrado:
+            with conn() as c:
+                c.execute(
+                    "DELETE FROM lembrar_login_tokens WHERE token_hash=?",
+                    (hashlib.sha256(token_lembrar_cookie.encode("utf-8")).hexdigest(),),
+                )
+            components.html(
+                """
+                <script>
+                try { document.cookie = "art_lembrar_login=; max-age=0; path=/; SameSite=Lax"; } catch (e) {}
+                </script>
+                """,
+                height=0,
+                width=0,
+            )
+            st.session_state["lembrar_login_recusado"] = True
+            st.rerun()
+
+        if not confirmar_lembrado:
+            st.stop()
+
+        st.session_state.acesso_liberado = True
+        st.session_state.usuario_logado = row_lembrado["usuario"]
+        st.session_state.usuario_admin = usuario_admin_lembrado
+        st.session_state.usuario_somente_leitura = usuario_somente_leitura_lembrado
+        st.session_state.usuario_placas_liberadas = (
+            carregar_placas_usuario(row_lembrado["id"]) if usuario_somente_leitura_lembrado else []
+        )
+        st.session_state.usuario_abas_liberadas = (
+            carregar_abas_usuario(row_lembrado["id"]) if usuario_somente_leitura_lembrado else []
+        )
+        st.rerun()
+
     if primeiro_acesso:
         st.markdown(
             '<p class="art-login-caption">Crie o usuário administrador para acessar o sistema.</p>',
@@ -780,6 +907,7 @@ def proteger_abertura_sistema():
     with st.form("form_acesso_sistema"):
         usuario = st.text_input("Usuário")
         senha = st.text_input("Senha", type="password")
+        lembrar_login = st.checkbox("🔒 Lembrar meu login neste navegador")
         enviar = st.form_submit_button("Abrir sistema", type="primary", use_container_width=True)
 
     if not enviar:
@@ -802,6 +930,20 @@ def proteger_abertura_sistema():
     st.session_state.usuario_abas_liberadas = (
         carregar_abas_usuario(row_usuario["id"]) if usuario_somente_leitura else []
     )
+    if lembrar_login:
+        token_novo_lembrar = criar_token_lembrar_login(row_usuario["id"])
+        components.html(
+            f"""
+            <script>
+            try {{
+                const dias = {DURACAO_LEMBRAR_LOGIN_DIAS};
+                document.cookie = "art_lembrar_login={token_novo_lembrar}; max-age=" + (dias * 86400) + "; path=/; SameSite=Lax";
+            }} catch (e) {{}}
+            </script>
+            """,
+            height=0,
+            width=0,
+        )
     st.rerun()
 
 def salvar_anexos_pedido_fornecedor(arquivos):
@@ -1398,6 +1540,13 @@ def init_db():
             data_cadastro TEXT,
             ativo INTEGER DEFAULT 1,
             is_admin INTEGER DEFAULT 0
+        )""")
+        c.execute("""CREATE TABLE IF NOT EXISTS lembrar_login_tokens (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            usuario_id INTEGER NOT NULL,
+            token_hash TEXT NOT NULL UNIQUE,
+            data_criacao TEXT,
+            data_expiracao TEXT
         )""")
         c.execute("""CREATE TABLE IF NOT EXISTS estacoes_trabalho (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3366,6 +3515,15 @@ if not df_db.empty:
 # DEFINIÇÃO DAS ABAS
 # =========================
 with st.container(key="exit_btn_wrap"):
+    if st.session_state.get("usuario_admin"):
+        if st.button("💾 Fazer backup do banco", key="btn_backup_banco", use_container_width=True):
+            try:
+                caminho_backup = criar_backup_banco()
+            except (OSError, sqlite3.Error) as exc:
+                st.error(f"Não foi possível criar o backup do banco: {exc}")
+            else:
+                st.success(f"Backup criado: {caminho_backup}")
+
     if st.button("🚪 Sair do Sistema", key="btn_sair_sistema", use_container_width=True):
         gravar_tudo_e_fechar_sistema()
 
@@ -4340,6 +4498,7 @@ with aba_home:
     # Abas 1 a 12 permanecem iguais
     else:
         st.info("🔒 Você não tem permissão para visualizar esta aba.")
+
 with aba1:
     if usuario_pode_ver_aba("movimento_viagens"):
         if "msg_frete" in st.session_state:
@@ -4893,7 +5052,9 @@ with aba2:
             )
 
             st.markdown("---")
-            tab_grid_exec, tab_lucro_exec = st.tabs(["📋 Grid de Viagens", "📈 Lucro e Viabilidade"])
+            tab_grid_exec, tab_lucro_exec, tab_media_frete_exec = st.tabs(
+                ["📋 Grid de Viagens", "📈 Lucro e Viabilidade", "💰 Média Valor Frete"]
+            )
 
             with tab_grid_exec:
                 colunas_tab = ["id", "data", "veiculo_placa", "nf", "cliente", "origem", "destino", "tipo_cobranca", "km", "peso_kg", "valor_ton", "valor_km", "diesel", "consumo", "arla", "consumo_arla", "Diesel/KM", "Gasto Arla", "Total Frete Valor", "Total Frete", "Frete Líquido", "pedagio", "qtd_pedagio", "gasto_extra", "pagto_estadia", "valor_adicional_frete", "descricao_valor_adicional_frete", "descricao_gasto_extra", "hora_carregamento", "data_chegada", "hora_chegada", "data_descarregamento", "hora_descarregamento", "dias_gastos", "qtd_estadia_calc", "qtd_viagens"]
@@ -5266,7 +5427,7 @@ with aba2:
                                 st.session_state["viagem_exec_excluir_confirmar_id"] = None
                                 st.rerun()
 
-                c_h3, c_h4 = st.columns(2)
+                c_h3, c_h4, c_h5 = st.columns(3)
                 if c_h3.button("🖨️ Imprimir Estadias", use_container_width=True, key="btn_print_viagens_estadias"):
                     with conn() as c:
                         df_rotas_print = pd.read_sql(
@@ -5413,6 +5574,157 @@ with aba2:
                     """
                     if tem_estadias_para_imprimir:
                         components.html(html_estadias, height=900, scrolling=True)
+
+                if c_h5.button("🖨️ Imprimir Resumo Mensal", use_container_width=True, key="btn_print_resumo_mensal_viagens"):
+                    df_resumo_mensal = df_exibir.copy()
+                    df_resumo_mensal["_data_mes"] = pd.to_datetime(df_resumo_mensal["data"], errors="coerce")
+                    df_resumo_mensal = df_resumo_mensal.dropna(subset=["_data_mes"])
+                    if df_resumo_mensal.empty:
+                        st.warning("Não há viagens com data válida para gerar o resumo mensal.")
+                    else:
+                        df_resumo_mensal["_mes"] = df_resumo_mensal["_data_mes"].dt.to_period("M")
+                        colunas_resumo = {
+                            "qtd_viagens": "sum",
+                            "km": lambda valores: (
+                                valores * df_resumo_mensal.loc[valores.index, "qtd_viagens"]
+                            ).sum(),
+                            "Total Frete Valor": "sum",
+                            "pedagio": lambda valores: (
+                                valores * df_resumo_mensal.loc[valores.index, "qtd_viagens"]
+                            ).sum(),
+                            "gasto_extra": lambda valores: (
+                                valores * df_resumo_mensal.loc[valores.index, "qtd_viagens"]
+                            ).sum(),
+                            "pagto_estadia": lambda valores: (
+                                valores * df_resumo_mensal.loc[valores.index, "qtd_viagens"]
+                            ).sum(),
+                            "Diesel/KM": "sum",
+                            "Gasto Arla": "sum",
+                            "Frete Líquido": "sum",
+                        }
+                        resumo_mensal = df_resumo_mensal.groupby("_mes").agg(colunas_resumo).sort_index()
+                        total_viagens_resumo = int(resumo_mensal["qtd_viagens"].sum())
+                        total_frete_resumo = float(resumo_mensal["Total Frete Valor"].sum())
+                        total_km_resumo = float(resumo_mensal["km"].sum())
+                        media_valor_km_resumo = total_frete_resumo / total_km_resumo if total_km_resumo else 0.0
+                        media_frete_por_viagem = (
+                            total_frete_resumo / total_viagens_resumo if total_viagens_resumo else 0.0
+                        )
+                        quantidade_meses_resumo = len(resumo_mensal)
+                        media_viagens_por_mes = (
+                            total_viagens_resumo / quantidade_meses_resumo if quantidade_meses_resumo else 0.0
+                        )
+                        media_frete_por_mes = (
+                            total_frete_resumo / quantidade_meses_resumo if quantidade_meses_resumo else 0.0
+                        )
+                        media_km_por_mes = (
+                            float(resumo_mensal["km"].sum()) / quantidade_meses_resumo
+                            if quantidade_meses_resumo else 0.0
+                        )
+                        nomes_meses = (
+                            "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+                            "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+                        )
+                        linhas_resumo = []
+                        for mes, linha in resumo_mensal.iterrows():
+                            nome_mes = f"{nomes_meses[mes.month - 1]} de {mes.year}"
+                            linhas_resumo.append(
+                                "<tr>"
+                                f"<td>{escape(nome_mes)}</td>"
+                                f"<td>{int(linha['qtd_viagens'])}</td>"
+                                f"<td>{format_br(linha['km'], casas_decimais=2)}</td>"
+                                f"<td>{brl(linha['Total Frete Valor'] / linha['km']) if linha['km'] else brl(0)}/KM</td>"
+                                f"<td>{brl(linha['Total Frete Valor'])}</td>"
+                                f"<td>{brl(linha['pedagio'])}</td>"
+                                f"<td>{brl(linha['gasto_extra'])}</td>"
+                                f"<td>{brl(linha['pagto_estadia'])}</td>"
+                                f"<td>{brl(linha['Diesel/KM'])}</td>"
+                                f"<td>{brl(linha['Gasto Arla'])}</td>"
+                                f"<td>{brl(linha['Frete Líquido'])}</td>"
+                                "</tr>"
+                            )
+                        html_resumo_mensal = f"""
+                        <html>
+                        <head>
+                            <style>
+                                body {{ font-family: sans-serif; margin: 24px; color: #333; }}
+                                header {{ text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; }}
+                                table {{ width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 11px; }}
+                                th, td {{ border: 1px solid #999; padding: 7px; text-align: right; white-space: nowrap; }}
+                                th {{ background-color: #f2f2f2; }}
+                                th:first-child, td:first-child {{ text-align: left; }}
+                                .btn-print {{ background: #007bff; color: white; padding: 12px; border: none; width: 100%; cursor: pointer; font-weight: bold; font-size: 14px; border-radius: 5px; }}
+                                @media print {{ .btn-print {{ display: none; }} body {{ margin: 0; }} }}
+                            </style>
+                        </head>
+                        <body>
+                            <button class="btn-print" onclick="window.print()">🖨️ IMPRIMIR RESUMO MENSAL</button>
+                            <header>
+                                <h2 style="margin:0;">Resumo Mensal de Viagens</h2>
+                                <p style="margin:6px 0;">Período filtrado: <b>{filtro_ini.strftime('%d/%m/%Y')}</b> até <b>{filtro_fim.strftime('%d/%m/%Y')}</b></p>
+                            </header>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mês</th>
+                                        <th>Qtd. Viagens</th>
+                                        <th>KM Rodado</th>
+                                        <th>Média Valor KM Rodado</th>
+                                        <th>Total Frete</th>
+                                        <th>Pedágio</th>
+                                        <th>Gasto Extra</th>
+                                        <th>Estadia</th>
+                                        <th>Diesel</th>
+                                        <th>Arla</th>
+                                        <th>Frete Líquido</th>
+                                    </tr>
+                                </thead>
+                                <tbody>{''.join(linhas_resumo)}</tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th>Total do Período</th>
+                                        <th>{total_viagens_resumo}</th>
+                                        <th>{format_br(total_km_resumo, casas_decimais=2)}</th>
+                                        <th>{brl(media_valor_km_resumo)}/KM</th>
+                                        <th>{brl(resumo_mensal["Total Frete Valor"].sum())}</th>
+                                        <th>{brl(resumo_mensal["pedagio"].sum())}</th>
+                                        <th>{brl(resumo_mensal["gasto_extra"].sum())}</th>
+                                        <th>{brl(resumo_mensal["pagto_estadia"].sum())}</th>
+                                        <th>{brl(resumo_mensal["Diesel/KM"].sum())}</th>
+                                        <th>{brl(resumo_mensal["Gasto Arla"].sum())}</th>
+                                        <th>{brl(resumo_mensal["Frete Líquido"].sum())}</th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="11" style="text-align:right;">
+                                            Média de viagens por mês ({quantidade_meses_resumo} meses):
+                                            {format_br(media_viagens_por_mes, casas_decimais=2)}
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="11" style="text-align:right;">
+                                            Média mensal do total de frete:
+                                            {brl(media_frete_por_mes)}
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="11" style="text-align:right;">
+                                            Média de KM por mês:
+                                            {format_br(media_km_por_mes, casas_decimais=2)}
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="11" style="text-align:right;">
+                                            Média de frete por viagem:
+                                            {brl(media_frete_por_viagem)}
+                                        </th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                            <script>setTimeout(function(){{ window.print(); }}, 600);</script>
+                        </body>
+                        </html>
+                        """
+                        components.html(html_resumo_mensal, height=900, scrolling=True)
 
                 if c_h4.button("🖨️ Imprimir", use_container_width=True, key="btn_print_historico_data"):
                     with conn() as c:
@@ -5779,6 +6091,90 @@ with aba2:
                         "margem_liquida_pct": st.column_config.NumberColumn("Margem Líquida (%)", format="%.2f%%"),
                     },
                 )
+
+            with tab_media_frete_exec:
+                df_media_frete = df_exibir.copy()
+                df_media_frete["_data_media"] = pd.to_datetime(df_media_frete["data"], errors="coerce")
+                df_media_frete = df_media_frete.dropna(subset=["_data_media"]).copy()
+                df_media_frete["qtd_viagens"] = pd.to_numeric(
+                    df_media_frete["qtd_viagens"], errors="coerce"
+                ).fillna(1).clip(lower=1)
+                df_media_frete["Total Frete Valor"] = pd.to_numeric(
+                    df_media_frete["Total Frete Valor"], errors="coerce"
+                ).fillna(0.0)
+                df_media_frete["KM Rodado"] = (
+                    pd.to_numeric(df_media_frete["km"], errors="coerce").fillna(0.0)
+                    * df_media_frete["qtd_viagens"]
+                )
+
+                total_frete_media = float(df_media_frete["Total Frete Valor"].sum())
+                qtd_viagens_media = int(df_media_frete["qtd_viagens"].sum())
+                total_km_rodado_media = float(df_media_frete["KM Rodado"].sum())
+                valor_medio_frete = total_frete_media / qtd_viagens_media if qtd_viagens_media else 0.0
+                valor_medio_por_km = total_frete_media / total_km_rodado_media if total_km_rodado_media else 0.0
+                st.caption(
+                    f"Período selecionado: {filtro_ini.strftime('%d/%m/%Y')} a {filtro_fim.strftime('%d/%m/%Y')}. "
+                    "A média é calculada pelo frete total dividido pela quantidade de viagens. "
+                    "O KM rodado considera a distância registrada multiplicada pela quantidade de viagens."
+                )
+                media_col1, media_col2, media_col3, media_col4, media_col5 = st.columns(5)
+                media_col1.metric("Valor Médio do Frete por Viagem", brl(valor_medio_frete))
+                media_col2.metric("Total de Frete no Período", brl(total_frete_media))
+                media_col3.metric("Quantidade de Viagens", qtd_viagens_media)
+                media_col4.metric("KM Rodado no Período", format_br(total_km_rodado_media, casas_decimais=0))
+                media_col5.metric("Valor Médio por KM", f"{brl(valor_medio_por_km)}/KM")
+
+                if df_media_frete.empty:
+                    st.info("Não há viagens com data válida no período selecionado.")
+                else:
+                    nomes_meses_media = (
+                        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+                        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+                    )
+                    df_media_frete["_mes"] = df_media_frete["_data_media"].dt.to_period("M")
+                    resumo_media_mensal = (
+                        df_media_frete.groupby("_mes")
+                        .agg(
+                            total_frete=("Total Frete Valor", "sum"),
+                            qtd_viagens=("qtd_viagens", "sum"),
+                            km_rodado=("KM Rodado", "sum"),
+                        )
+                        .sort_index()
+                        .reset_index()
+                    )
+                    resumo_media_mensal["Mês"] = resumo_media_mensal["_mes"].apply(
+                        lambda mes: f"{nomes_meses_media[mes.month - 1]} de {mes.year}"
+                    )
+                    resumo_media_mensal["Média por Viagem"] = (
+                        resumo_media_mensal["total_frete"] / resumo_media_mensal["qtd_viagens"]
+                    )
+                    resumo_media_mensal["Valor Médio por KM"] = resumo_media_mensal.apply(
+                        lambda linha: linha["total_frete"] / linha["km_rodado"] if linha["km_rodado"] else 0.0,
+                        axis=1,
+                    )
+                    df_resumo_media_exibicao = resumo_media_mensal[
+                        ["Mês", "qtd_viagens", "km_rodado", "total_frete", "Média por Viagem", "Valor Médio por KM"]
+                    ].rename(
+                        columns={
+                            "qtd_viagens": "Quantidade de Viagens",
+                            "km_rodado": "KM Rodado",
+                            "total_frete": "Total de Frete",
+                        }
+                    )
+                    for coluna_moeda in ("Total de Frete", "Média por Viagem"):
+                        df_resumo_media_exibicao[coluna_moeda] = df_resumo_media_exibicao[coluna_moeda].apply(brl)
+                    df_resumo_media_exibicao["Valor Médio por KM"] = df_resumo_media_exibicao[
+                        "Valor Médio por KM"
+                    ].apply(lambda valor: f"{brl(valor)}/KM")
+                    st.dataframe(
+                        df_resumo_media_exibicao,
+                        use_container_width=True,
+                        hide_index=True,
+                        column_config={
+                            "Quantidade de Viagens": st.column_config.NumberColumn("Quantidade de Viagens", format="%.0f"),
+                            "KM Rodado": st.column_config.NumberColumn("KM Rodado", format="%.0f"),
+                        },
+                    )
 
     else:
         st.info("🔒 Você não tem permissão para visualizar esta aba.")
@@ -11280,6 +11676,78 @@ with aba17:
                         st.error("❌ Não foi possível confirmar a gravação dos lançamentos replicados. Nada foi salvo — tente novamente.")
 
             st.markdown("---")
+            st.markdown("#### 🔄 Alterar Status em Massa")
+            st.caption(f"Mostrando apenas os lançamentos com status **{cp_filtro_status}** (independente dos demais filtros acima).")
+            mapa_cp_status_massa = {
+                (
+                    f"ID {int(r['id'])} | {_CP_STATUS_ICON.get(r['status'], r['status'])} | {str(r.get('descricao') or '')} | Venc. "
+                    f"{r['data_vencimento'].strftime('%d/%m/%Y') if pd.notna(r['data_vencimento']) else '-'} | {brl(float(r.get('valor') or 0))}"
+                ): int(r["id"])
+                for _, r in df_cp_status_sel.sort_values(by="id", ascending=False).iterrows()
+            }
+            cp_status_massa_sel = st.multiselect(
+                "Marque os lançamentos para alterar o status",
+                options=list(mapa_cp_status_massa.keys()),
+                key="cp_status_massa_marcados",
+            )
+            col_cp_sm1, col_cp_sm2, col_cp_sm3 = st.columns(3)
+            cp_novo_status_massa = col_cp_sm1.selectbox(
+                "Novo Status",
+                ["🟢 Marcar como Paga", "🟡 Marcar como Pendente"],
+                key="cp_novo_status_massa",
+            )
+            if cp_novo_status_massa == "🟢 Marcar como Paga":
+                cp_dt_pagto_massa = col_cp_sm2.date_input("Data do Pagamento", value=date.today(), format="DD/MM/YYYY", key="cp_dt_pagto_massa")
+                cp_forma_pagto_massa = col_cp_sm3.selectbox("Forma de Pagamento", FORMAS_PAGAMENTO_CP, key="cp_forma_pagto_massa")
+            else:
+                cp_dt_pagto_massa = None
+                cp_forma_pagto_massa = None
+
+            if st.button("🔄 Alterar Status dos Marcados", key="btn_cp_status_massa_aplicar", use_container_width=True):
+                if not cp_status_massa_sel:
+                    st.warning("Marque pelo menos um lançamento para alterar o status.")
+                else:
+                    ids_cp_status_massa = [mapa_cp_status_massa[x] for x in cp_status_massa_sel]
+                    placeholders_cp_sm = ",".join(["?"] * len(ids_cp_status_massa))
+                    with conn() as c:
+                        if cp_novo_status_massa == "🟢 Marcar como Paga":
+                            c.execute(
+                                f"UPDATE contas_pagar SET data_pagamento=?, forma_pagamento=? WHERE id IN ({placeholders_cp_sm})",
+                                [cp_dt_pagto_massa.isoformat(), cp_forma_pagto_massa, *ids_cp_status_massa],
+                            )
+                        else:
+                            c.execute(
+                                f"UPDATE contas_pagar SET data_pagamento=NULL WHERE id IN ({placeholders_cp_sm})",
+                                ids_cp_status_massa,
+                            )
+
+                    # Confere no banco se a alteração realmente foi gravada antes de avisar sucesso
+                    with conn() as c:
+                        if cp_novo_status_massa == "🟢 Marcar como Paga":
+                            qtd_confirmada_cp_sm = c.execute(
+                                f"SELECT COUNT(*) FROM contas_pagar WHERE id IN ({placeholders_cp_sm}) AND data_pagamento=?",
+                                [*ids_cp_status_massa, cp_dt_pagto_massa.isoformat()],
+                            ).fetchone()[0]
+                        else:
+                            qtd_confirmada_cp_sm = c.execute(
+                                f"SELECT COUNT(*) FROM contas_pagar WHERE id IN ({placeholders_cp_sm}) AND data_pagamento IS NULL",
+                                ids_cp_status_massa,
+                            ).fetchone()[0]
+
+                    if qtd_confirmada_cp_sm == len(ids_cp_status_massa):
+                        alerta_gravado(f"✅ Status alterado com sucesso em {qtd_confirmada_cp_sm} lançamento(s)!")
+                        st.rerun()
+                    elif qtd_confirmada_cp_sm > 0:
+                        limpar_cache_app()
+                        st.warning(
+                            f"⚠️ Apenas {qtd_confirmada_cp_sm} de {len(ids_cp_status_massa)} lançamento(s) tiveram o status alterado. "
+                            "Confira a lista abaixo e tente novamente os que faltaram, se necessário."
+                        )
+                        st.rerun()
+                    else:
+                        st.error("❌ Não foi possível confirmar a alteração de status. Nada foi salvo — tente novamente.")
+
+            st.markdown("---")
             st.markdown("#### ⚡ Gerenciar Lançamento")
             st.caption(f"Mostrando apenas os lançamentos com status **{cp_filtro_status}** (independente dos demais filtros acima).")
             if "cp_editando_id" not in st.session_state:
@@ -11695,6 +12163,14 @@ with aba_cr:
             if cr_filtro_valor_txt and cr_filtro_valor is None:
                 st.warning("Informe um valor válido para filtrar em Contas a Receber.")
 
+            df_cr_status_sel = df_cr.copy()
+            if "Pendentes" in cr_filtro_status:
+                df_cr_status_sel = df_cr_status_sel[df_cr_status_sel["status"] == "PENDENTE"]
+            elif "Vencidas" in cr_filtro_status:
+                df_cr_status_sel = df_cr_status_sel[df_cr_status_sel["status"] == "VENCIDO"]
+            elif "Recebidas" in cr_filtro_status:
+                df_cr_status_sel = df_cr_status_sel[df_cr_status_sel["status"] == "RECEBIDO"]
+
             df_cr_f = df_cr.copy()
             if "Pendentes" in cr_filtro_status:
                 df_cr_f = df_cr_f[df_cr_f["status"] == "PENDENTE"]
@@ -11807,6 +12283,75 @@ with aba_cr:
                 )
                 components.html(html_cr_print, height=1000, scrolling=True)
 
+            st.markdown("#### 🔄 Alterar Status em Massa")
+            st.caption(f"Mostrando apenas os lançamentos com status **{cr_filtro_status}** (independente dos demais filtros acima).")
+            mapa_cr_status_massa = {
+                f"ID {int(r['id'])} | {_CR_STATUS_ICON.get(r['status'], r['status'])} | {str(r.get('cliente') or '')} | {str(r.get('descricao') or '')} | Venc. {r['data_vencimento'].strftime('%d/%m/%Y') if pd.notna(r['data_vencimento']) else '-'} | {brl(float(r.get('valor') or 0))}": int(r["id"])
+                for _, r in df_cr_status_sel.sort_values(by="id", ascending=False).iterrows()
+            }
+            cr_status_massa_sel = st.multiselect(
+                "Marque os lançamentos para alterar o status",
+                options=list(mapa_cr_status_massa.keys()),
+                key="cr_status_massa_marcados",
+            )
+            col_cr_sm1, col_cr_sm2, col_cr_sm3 = st.columns(3)
+            cr_novo_status_massa = col_cr_sm1.selectbox(
+                "Novo Status",
+                ["🟢 Marcar como Recebida", "🟡 Marcar como Pendente"],
+                key="cr_novo_status_massa",
+            )
+            if cr_novo_status_massa == "🟢 Marcar como Recebida":
+                cr_dt_receb_massa = col_cr_sm2.date_input("Data do Recebimento", value=date.today(), format="DD/MM/YYYY", key="cr_dt_receb_massa")
+                cr_forma_receb_massa = col_cr_sm3.selectbox("Forma de Recebimento", FORMAS_RECEBIMENTO_CR, key="cr_forma_receb_massa")
+            else:
+                cr_dt_receb_massa = None
+                cr_forma_receb_massa = None
+
+            if st.button("🔄 Alterar Status dos Marcados", key="btn_cr_status_massa_aplicar", use_container_width=True):
+                if not cr_status_massa_sel:
+                    st.warning("Marque pelo menos um lançamento para alterar o status.")
+                else:
+                    ids_cr_status_massa = [mapa_cr_status_massa[x] for x in cr_status_massa_sel]
+                    placeholders_cr_sm = ",".join(["?"] * len(ids_cr_status_massa))
+                    with conn() as c:
+                        if cr_novo_status_massa == "🟢 Marcar como Recebida":
+                            c.execute(
+                                f"UPDATE contas_receber SET data_recebimento=?, forma_recebimento=? WHERE id IN ({placeholders_cr_sm})",
+                                [cr_dt_receb_massa.isoformat(), cr_forma_receb_massa, *ids_cr_status_massa],
+                            )
+                        else:
+                            c.execute(
+                                f"UPDATE contas_receber SET data_recebimento=NULL WHERE id IN ({placeholders_cr_sm})",
+                                ids_cr_status_massa,
+                            )
+
+                    # Confere no banco se a alteração realmente foi gravada antes de avisar sucesso
+                    with conn() as c:
+                        if cr_novo_status_massa == "🟢 Marcar como Recebida":
+                            qtd_confirmada_cr_sm = c.execute(
+                                f"SELECT COUNT(*) FROM contas_receber WHERE id IN ({placeholders_cr_sm}) AND data_recebimento=?",
+                                [*ids_cr_status_massa, cr_dt_receb_massa.isoformat()],
+                            ).fetchone()[0]
+                        else:
+                            qtd_confirmada_cr_sm = c.execute(
+                                f"SELECT COUNT(*) FROM contas_receber WHERE id IN ({placeholders_cr_sm}) AND data_recebimento IS NULL",
+                                ids_cr_status_massa,
+                            ).fetchone()[0]
+
+                    if qtd_confirmada_cr_sm == len(ids_cr_status_massa):
+                        alerta_gravado(f"✅ Status alterado com sucesso em {qtd_confirmada_cr_sm} lançamento(s)!")
+                        st.rerun()
+                    elif qtd_confirmada_cr_sm > 0:
+                        limpar_cache_app()
+                        st.warning(
+                            f"⚠️ Apenas {qtd_confirmada_cr_sm} de {len(ids_cr_status_massa)} lançamento(s) tiveram o status alterado. "
+                            "Confira a lista abaixo e tente novamente os que faltaram, se necessário."
+                        )
+                        st.rerun()
+                    else:
+                        st.error("❌ Não foi possível confirmar a alteração de status. Nada foi salvo — tente novamente.")
+
+            st.markdown("---")
             st.markdown("#### ⚡ Gerenciar Lançamento")
             if "cr_editando_id" not in st.session_state:
                 st.session_state.cr_editando_id = None
@@ -13428,3 +13973,6 @@ with aba_calc:
 
     else:
         st.info("🔒 Você não tem permissão para visualizar esta aba.")
+
+if st.session_state.pop("_rerun_apos_gravacao", False):
+    st.rerun()
