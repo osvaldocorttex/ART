@@ -32,6 +32,19 @@ echo ==== git commit ====
 "%GIT%" commit -m "Backup %DATAHORA%"
 
 echo.
+echo ==== git pull (traz alteracoes do GitHub) ====
+"%GIT%" pull --no-rebase --no-edit origin main
+if errorlevel 1 (
+    "%GIT%" merge --abort >nul 2>nul
+    echo.
+    echo *** CONFLITO: o GitHub tem alteracoes que conflitam com este PC. ***
+    echo *** Nada foi enviado. Peca ajuda antes de continuar.           ***
+    echo.
+    pause
+    exit /b 1
+)
+
+echo.
 echo ==== git push ====
 "%GIT%" push
 if errorlevel 1 (
