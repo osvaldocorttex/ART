@@ -1,0 +1,7 @@
+# Cache do Python (gerado automaticamente)
+__pycache__/
+*.pyc
+
+# Logs
+*.log
+logs/
