@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 360" role="img" aria-label="Scania R450 6x2 com tanque Vanderleia de tres eixos">
+  <defs>
+    <linearGradient id="tank" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f66b4d"/>
+      <stop offset="0.48" stop-color="#df4934"/>
+      <stop offset="1" stop-color="#a92f27"/>
+    </linearGradient>
+    <linearGradient id="cab" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#f4f5f2"/>
+      <stop offset="0.55" stop-color="#d0d4d3"/>
+      <stop offset="1" stop-color="#929b9e"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#283338"/>
+      <stop offset="1" stop-color="#101719"/>
+    </linearGradient>
+    <clipPath id="tankClip">
+      <path d="M130 82h798c38 0 62 24 62 61v38c0 33-23 53-62 53H130c-40 0-64-23-64-58v-36c0-36 24-58 64-58z"/>
+    </clipPath>
+  </defs>
+
+    <g transform="translate(1260 0) scale(-1 1)">
+  <path d="M28 316h1204" stroke="#dce7ec" stroke-width="6" stroke-linecap="round"/>
+
+  <g stroke="#35434a" stroke-linejoin="round">
+    <path d="M66 141c0-36 24-59 64-59h798c38 0 62 24 62 61v38c0 33-23 53-62 53H130c-40 0-64-23-64-58z" fill="url(#tank)" stroke-width="5"/>
+    <g clip-path="url(#tankClip)" fill="none">
+      <path d="M70 111h916" stroke="#fff" stroke-width="12" opacity=".85"/>
+      <path d="M67 195h916" stroke="#922d27" stroke-width="4" opacity=".85"/>
+      <path d="M205 83v150m164-150v150m164-150v150m164-150v150m164-150v150" stroke="#b43a2e" stroke-width="5" opacity=".9"/>
+      <path d="M84 159h874" stroke="#f58a68" stroke-width="8"/>
+    </g>
+    <path d="M134 82V65h37v17m474 0V65h37v17m180 0V65h37v17" fill="#c44433" stroke-width="4"/>
+    <path d="M655 231v33m25-33v33m-29 0h33m-34-8h35" fill="none" stroke-width="5"/>
+    <path d="M778 231h59v15h-59z" fill="#35434a" stroke-width="4"/>
+    <path d="M820 234l34 4 18 9" fill="none" stroke-width="8" stroke-linecap="round"/>
+    <path d="M71 238h930v18H71z" fill="#48575e" stroke-width="4"/>
+    <path d="M138 251v16m66-16v16m66-16v16" stroke="#35434a" stroke-width="8"/>
+    <path d="M104 276a34 34 0 0 1 68 0m-2 0a34 34 0 0 1 68 0m-2 0a34 34 0 0 1 68 0" fill="none" stroke="#65747a" stroke-width="7"/>
+  </g>
+
+  <g stroke="#35434a" stroke-width="4" stroke-linejoin="round">
+    <path d="M830 230h414v27H830z" fill="#3d4b51"/>
+    <path d="M857 225v27m65-27v27m212-27v27" fill="none" stroke-width="8"/>
+    <path d="M822 276a34 34 0 0 1 68 0m-2 0a34 34 0 0 1 68 0m144 0a34 34 0 0 1 68 0" fill="none" stroke="#65747a" stroke-width="7"/>
+    <path d="M1034 237V88q0-25 20-45l18-18q12-11 29-11h75q28 0 42 27l15 31q17 34 17 71v73q0 21-20 21z" fill="url(#cab)" stroke-width="7"/>
+    <path d="M1068 74V55q0-9 10-9h83q21 0 30 19l13 26q5 10-6 10h-130z" fill="url(#glass)" stroke-width="6"/>
+    <path d="M1196 59q18 4 26 22l12 30h-34l-18-37q-5-11 14-15z" fill="url(#glass)" stroke-width="6"/>
+    <path d="M1191 57l21 53" fill="none" stroke="#8f989a" stroke-width="5"/>
+    <path d="M1058 112h132v96h-132z" fill="none" stroke="#586166" stroke-width="5"/>
+    <path d="M1058 112v96m132-87v77" fill="none" stroke="#586166" stroke-width="5"/>
+    <path d="M1148 129h17" fill="none" stroke="#30393d" stroke-width="6" stroke-linecap="round"/>
+    <path d="M1085 237a49 49 0 0 1 98 0" fill="none" stroke="#586166" stroke-width="5"/>
+    <path d="M1066 226h82v15h-82z" fill="#394348" stroke-width="4"/>
+    <path d="M1176 137h63v72h-63z" fill="#141b1f" stroke-width="5"/>
+    <path d="M1181 149h53m-54 13h55m-56 13h57m-58 13h59m-59 13h59" stroke="#c3c9ca" stroke-width="4"/>
+    <path d="M1182 218h55l13 18h-68z" fill="#252e32" stroke-width="5"/>
+    <path d="M1178 204h24" stroke="#f8e7aa" stroke-width="9" stroke-linecap="round"/>
+    <path d="M1167 113l19-11 3 29-22 6z" fill="#20292d" stroke-width="4"/>
+    <path d="M1068 42h67m-81 11-15 14v39" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/>
+    <path d="M1046 224h114" fill="none" stroke="#fff" stroke-width="3" opacity=".75"/>
+  </g>
+
+  <g fill="#20282c" stroke="#edf1f2" stroke-width="6">
+    <circle cx="138" cy="278" r="34"/><circle cx="204" cy="278" r="34"/><circle cx="270" cy="278" r="34"/>
+    <circle cx="856" cy="278" r="34"/><circle cx="921" cy="278" r="34"/><circle cx="1134" cy="278" r="34"/>
+  </g>
+  <g fill="#aab6bb" stroke="#4e5b61" stroke-width="3">
+    <circle cx="138" cy="278" r="13"/><circle cx="204" cy="278" r="13"/><circle cx="270" cy="278" r="13"/>
+    <circle cx="856" cy="278" r="13"/><circle cx="921" cy="278" r="13"/><circle cx="1134" cy="278" r="13"/>
+  </g>
+  <g fill="#4e5b61">
+    <circle cx="138" cy="278" r="4"/><circle cx="204" cy="278" r="4"/><circle cx="270" cy="278" r="4"/>
+    <circle cx="856" cy="278" r="4"/><circle cx="921" cy="278" r="4"/><circle cx="1134" cy="278" r="4"/>
+  </g>
+
+  <text transform="translate(640 0) scale(-1 1)" x="320" y="176" fill="#fff1e9" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="3">VANDERLEIA</text>
+  <text transform="translate(2180 0) scale(-1 1)" x="1090" y="184" fill="#495357" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="1">R450</text>
+  <text transform="translate(2416 0) scale(-1 1)" x="1208" y="205" fill="#fff" font-family="Arial,sans-serif" font-size="9" font-weight="700" letter-spacing=".5">SCANIA</text>
+  </g>
+</svg>

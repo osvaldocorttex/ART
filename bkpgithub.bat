@@ -1,17 +1,54 @@
 @echo off
+chcp 65001 >nul
+setlocal
+cd /d "%~dp0"
 
-git add .
+rem --- Localiza o git (PATH ou instalacoes padrao) ---
+set "GIT=git"
+where git >nul 2>nul
+if errorlevel 1 (
+    set "GIT="
+    if exist "%ProgramFiles%\Git\cmd\git.exe" set "GIT=%ProgramFiles%\Git\cmd\git.exe"
+    if exist "%ProgramFiles(x86)%\Git\cmd\git.exe" set "GIT=%ProgramFiles(x86)%\Git\cmd\git.exe"
+    if exist "%LOCALAPPDATA%\Programs\Git\cmd\git.exe" set "GIT=%LOCALAPPDATA%\Programs\Git\cmd\git.exe"
+)
+if not defined GIT (
+    echo.
+    echo ERRO: Git nao encontrado neste computador.
+    echo Instale em https://git-scm.com/download/win e rode este script de novo.
+    echo.
+    pause
+    exit /b 1
+)
 
-git commit -m "Atualização"
+rem --- Mensagem do commit com data e hora ---
+for /f "delims=" %%i in ('powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm'"') do set "DATAHORA=%%i"
 
-git push
+echo ==== git add ====
+"%GIT%" add .
 
-git status
+echo.
+echo ==== git commit ====
+"%GIT%" commit -m "Backup %DATAHORA%"
+
+echo.
+echo ==== git push ====
+"%GIT%" push
+if errorlevel 1 (
+    echo.
+    echo *** ERRO no push - o backup NAO foi enviado ao GitHub. ***
+    echo.
+    pause
+    exit /b 1
+)
+
+echo.
+echo ==== git status ====
+"%GIT%" status
+
+echo.
+echo Se aparecer "nothing to commit, working tree clean"
+echo e "up to date with 'origin/...'", o backup foi feito corretamente.
+echo.
 pause
-
-echo
-echo
-echo checar se aparecer nothing to
-echo commit working tree clean ok fez o backup correto
-echo
-echo
+endlocal
