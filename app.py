@@ -24,7 +24,12 @@ CAMINHAO_ICON = APP_DIR / "caminhao_articulado.svg"
 CAMINHAO_ICON_DATA = base64.b64encode(CAMINHAO_ICON.read_bytes()).decode("ascii")
 CAMINHAO_ICON_SRC = f"data:image/svg+xml;base64,{CAMINHAO_ICON_DATA}"
 
-st.set_page_config(page_title="Controle ART", layout="wide", page_icon=str(CAMINHAO_ICON))
+st.set_page_config(
+    page_title="Controle ART",
+    page_icon=str(CAMINHAO_ICON),
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 st.session_state.pop("_rerun_apos_gravacao", None)
 
 DB = str(APP_DIR / "controle_viagens.db")
@@ -296,23 +301,23 @@ def criar_backup_banco():
 
 
 ABAS_SISTEMA = [
-    ("dashboard", "🏠 Dashboard Executivo"),
-    ("movimento_viagens", "📌 Movimento Viagens"),
-    ("viagens_executadas", "📋 Viagens Executadas"),
-    ("analise", "📊 Análise"),
-    ("manutencao", "🛠️ Manutenção"),
-    ("cadastro", "🗂️ Cadastro"),
-    ("relatorio", "📑 Relatório"),
-    ("abastecimento", "⛽ Abastecimento"),
-    ("metas", "🎯 Metas"),
-    ("trocas", "🛢️ Trocas"),
-    ("frete_liquido", "💵 Frete Líquido no Período"),
-    ("contas_pagar", "🧾 Contas a Pagar"),
-    ("contas_receber", "💰 Contas a Receber"),
-    ("fluxo_caixa", "📈 Fluxo de Caixa"),
-    ("me_lembra", "🔔 ME LEMBRA"),
-    ("anotacoes", "📝 Anotações"),
-    ("calculo_rapido", "🧮 Cálculo Rápido"),
+    ("dashboard", "Dashboard executivo"),
+    ("movimento_viagens", "Movimento de viagens"),
+    ("viagens_executadas", "Viagens executadas"),
+    ("analise", "Análise"),
+    ("manutencao", "Manutenção"),
+    ("cadastro", "Cadastro"),
+    ("relatorio", "Relatório"),
+    ("abastecimento", "Abastecimento"),
+    ("metas", "Metas"),
+    ("trocas", "Trocas"),
+    ("frete_liquido", "Frete líquido no período"),
+    ("contas_pagar", "Contas a pagar"),
+    ("contas_receber", "Contas a receber"),
+    ("fluxo_caixa", "Fluxo de caixa"),
+    ("me_lembra", "Me lembra"),
+    ("anotacoes", "Anotações"),
+    ("calculo_rapido", "Cálculo rápido"),
 ]
 
 
@@ -2487,47 +2492,57 @@ st.markdown(
 
     /* ===== TABS ===== */
     div[data-testid="stTabs"] [role="tablist"] {
-        background: var(--surface) !important;
-        border: 1px solid var(--border) !important;
-        border-radius: 12px !important;
-        padding: 4px 5px !important;
-        gap: 3px !important;
-        box-shadow: var(--shadow-sm) !important;
-        margin-bottom: 2px !important;
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        align-items: center !important;
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 6px 2px 10px !important;
+        gap: 8px !important;
+        box-shadow: none !important;
+        margin-bottom: 6px !important;
         flex-wrap: wrap !important;
         overflow: visible !important;
-        row-gap: 5px !important;
+        row-gap: 8px !important;
     }
-    div[data-testid="stTabs"] button[data-baseweb="tab"] {
-        border-radius: 8px !important;
+    div[data-testid="stTabs"] [role="tab"] {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-height: 38px !important;
+        border-radius: 9px !important;
         font-weight: 600 !important;
-        font-size: 0.80rem !important;
-        padding: 7px 13px !important;
+        font-size: 0.82rem !important;
+        padding: 8px 14px !important;
         color: var(--text-sec) !important;
-        border: none !important;
-        transition: all 0.16s ease !important;
-        background: transparent !important;
+        border: 1px solid var(--border) !important;
+        transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease !important;
+        background: var(--hover-soft) !important;
         white-space: nowrap !important;
         flex: 0 0 auto !important;
+        margin: 0 2px 0 0 !important;
     }
-    div[data-testid="stTabs"] button[data-baseweb="tab"]:hover:not([aria-selected="true"]) {
-        background: var(--hover-soft) !important;
+    div[data-testid="stTabs"] [role="tab"]:hover:not([aria-selected="true"]) {
+        background: var(--surface) !important;
         color: var(--blue) !important;
+        border-color: var(--blue) !important;
+        box-shadow: var(--shadow-sm) !important;
     }
-    div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
+    div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
         background: linear-gradient(120deg, var(--navy) 0%, var(--blue) 100%) !important;
         color: #ffffff !important;
-        box-shadow: 0 3px 10px rgba(27,108,168,0.38) !important;
+        border-color: var(--blue) !important;
+        box-shadow: 0 3px 10px rgba(27,108,168,0.28) !important;
     }
-    div[data-testid="stTabs"] button[data-baseweb="tab"] p {
+    div[data-testid="stTabs"] [role="tab"] p {
         font-weight: inherit !important;
         font-size: inherit !important;
         color: inherit !important;
     }
-    div[data-testid="stTabs"] [role="tablist"] > div[role="presentation"] {
-        display: none !important;
-    }
-
     /* ===== METRIC CARDS ===== */
     div[data-testid="stMetric"] {
         background: var(--surface) !important;
@@ -2772,13 +2787,13 @@ st.markdown(
             mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
         }
         div[data-testid="stTabs"] [role="tablist"]::-webkit-scrollbar { display: none !important; }
-        div[data-testid="stTabs"] button[data-baseweb="tab"] {
+        div[data-testid="stTabs"] [role="tab"] {
             white-space: nowrap !important;
             min-height: 2.2rem !important;
             padding: 0.4rem 0.7rem !important;
             flex: 0 0 auto !important;
         }
-        div[data-testid="stTabs"] button[data-baseweb="tab"] p {
+        div[data-testid="stTabs"] [role="tab"] p {
             white-space: nowrap !important;
             font-size: 0.76rem !important;
         }
@@ -3684,19 +3699,19 @@ if usuario_e_somente_leitura():
     st.warning(f"🔒 Acesso somente leitura — placas liberadas: **{_placas_txt_ro}**. Não é possível incluir, alterar ou excluir dados.")
 
 aba_home, aba1, aba2, aba3, aba4, aba_cadastro, aba8, aba9, aba11, aba13, aba14, aba17, aba_cr, aba_fluxo, aba18, aba20, aba_usuarios, aba_calc = st.tabs([
-    "🏠 Dashboard Executivo",
-    "📌 Movimento Viagens", "📋 Viagens Executadas", "📊 Análise", "🛠️ Manutenção", "🗂️ Cadastro",
-    "📑 Relatório", "⛽ Abastecimento", "🎯 Metas", "🛢️ Trocas",
-    "💵 Frete Líquido no Período", "🧾 Contas a Pagar", "💰 Contas a Receber", "📈 Fluxo de Caixa", "🔔 ME LEMBRA", "📝 Anotações",
-    "👤 Usuários", "🧮 Cálculo Rápido"
+    "Dashboard executivo",
+    "Movimento de viagens", "Viagens executadas", "Análise", "Manutenção", "Cadastro",
+    "Relatório", "Abastecimento", "Metas", "Trocas",
+    "Frete líquido no período", "Contas a pagar", "Contas a receber", "Fluxo de caixa", "Me lembra", "Anotações",
+    "Usuários", "Cálculo rápido"
 ])
 manter_aba_principal_ativa()
 
 with aba_cadastro:
     aba5, aba6, aba7, aba10, aba12, aba15, aba16, aba19, aba21, aba22, aba23 = st.tabs([
-        "🏢 Oficinas", "🏙️ Cidades", "🛣️ KM Rotas", "⚙️ Parâmetros",
-        "🚚 Veículos", "🏭 Fornecedores", "📌 Obrigação", "⛽ Comparativo Diesel", "🛣️ Praça Pedágio", "👥 Cliente",
-        "🏷️ Categoria"
+        "Oficinas", "Cidades", "KM rotas", "Parâmetros",
+        "Veículos", "Fornecedores", "Obrigação", "Comparativo diesel", "Praça de pedágio", "Cliente",
+        "Categoria"
     ])
 
 with aba_usuarios:
@@ -3709,7 +3724,7 @@ with aba_usuarios:
         mapa_usuarios = {f"{r['id']} - {r['usuario']}": r for r in usuarios_rows}
 
         tab_incluir_usuario, tab_alterar_usuario, tab_deletar_usuario = st.tabs([
-            "➕ Incluir", "✏️ Alterar", "🗑️ Deletar"
+            "Incluir", "Alterar", "Excluir"
         ])
 
         with tab_incluir_usuario:
@@ -4400,7 +4415,7 @@ with aba_home:
             else:
                 top_rotas = pd.DataFrame(columns=["rota", "receita", "lucro"])
 
-            t1, t2, t3 = st.tabs(["📈 Performance", "💸 Custos", "🛣️ Rotas"])
+            t1, t2, t3 = st.tabs(["Performance", "Custos", "Rotas"])
 
             with t1:
                 st.caption("Leitura do gráfico: `Lucro` segue a mesma lógica da aba Análise (com rateio de custos e fixos).")
@@ -5203,9 +5218,8 @@ with aba2:
                 (f"R$ {valor_km_rodado_liquido:,.4f}".replace(",", "X").replace(".", ",").replace("X", ".") + "/KM") if tot_km > 0 else "-",
             )
 
-            st.markdown("---")
             tab_grid_exec, tab_lucro_exec, tab_media_frete_exec = st.tabs(
-                ["📋 Grid de Viagens", "📈 Lucro e Viabilidade", "💰 Média Valor Frete"]
+                ["Grade de viagens", "Lucro e viabilidade", "Média do valor do frete"]
             )
 
             with tab_grid_exec:
@@ -11402,6 +11416,10 @@ def _fmt_data_relatorio_financeiro(valor):
     except Exception:
         return "-"
 
+def _solicitar_impressao_contas_pagar():
+    st.session_state["_cp_solicitar_impressao"] = True
+
+
 def _html_relatorio_financeiro(
     titulo,
     periodo_ini,
@@ -11734,7 +11752,13 @@ with aba17:
                 key="btn_excel_contas_pagar",
             )
 
-            if st.button("🖨️ Imprimir", use_container_width=True, key="btn_print_contas_pagar"):
+            st.button(
+                "🖨️ Imprimir",
+                use_container_width=True,
+                key="btn_print_contas_pagar",
+                on_click=_solicitar_impressao_contas_pagar,
+            )
+            if st.session_state.pop("_cp_solicitar_impressao", False):
                 df_cp_print = df_cp_f.copy()
                 total_cp_pendente = pd.to_numeric(df_cp_print.loc[df_cp_print["status"] == "PENDENTE", "valor"], errors="coerce").fillna(0).sum()
                 total_cp_vencido = pd.to_numeric(df_cp_print.loc[df_cp_print["status"] == "VENCIDO", "valor"], errors="coerce").fillna(0).sum()

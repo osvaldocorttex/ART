@@ -1,2 +1,55 @@
-[theme]
-base = "light"
+[theme.light]
+primaryColor = "#1B6CA8"
+backgroundColor = "#EEF4FB"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#102A43"
+borderColor = "#CFDCE9"
+dataframeBorderColor = "#CFDCE9"
+dataframeHeaderBackgroundColor = "#EEF4FB"
+baseRadius = "8px"
+buttonRadius = "8px"
+showWidgetBorder = true
+showSidebarBorder = true
+font = "Segoe UI"
+headingFont = "Segoe UI"
+baseFontSize = 14
+baseFontWeight = 400
+headingFontSizes = ["28px", "22px", "18px", "16px", "14px", "12px"]
+headingFontWeights = [700, 700, 600, 600, 600, 600]
+linkUnderline = false
+chartCategoricalColors = ["#1B6CA8", "#00A6A6", "#10B981", "#F59E0B", "#EF4444", "#7C3AED", "#64748B"]
+
+[theme.light.sidebar]
+backgroundColor = "#F7FAFD"
+secondaryBackgroundColor = "#EEF4FB"
+textColor = "#102A43"
+borderColor = "#CFDCE9"
+primaryColor = "#1B6CA8"
+
+[theme.dark]
+primaryColor = "#58A6FF"
+backgroundColor = "#0A0E19"
+secondaryBackgroundColor = "#141B2D"
+textColor = "#E8ECF5"
+borderColor = "#26324A"
+dataframeBorderColor = "#26324A"
+dataframeHeaderBackgroundColor = "#141B2D"
+baseRadius = "8px"
+buttonRadius = "8px"
+showWidgetBorder = true
+showSidebarBorder = true
+font = "Segoe UI"
+headingFont = "Segoe UI"
+baseFontSize = 14
+baseFontWeight = 400
+headingFontSizes = ["28px", "22px", "18px", "16px", "14px", "12px"]
+headingFontWeights = [700, 700, 600, 600, 600, 600]
+linkUnderline = false
+chartCategoricalColors = ["#58A6FF", "#22D3C4", "#27C979", "#F5A524", "#F0506E", "#A78BFA", "#94A3B8"]
+
+[theme.dark.sidebar]
+backgroundColor = "#101625"
+secondaryBackgroundColor = "#141B2D"
+textColor = "#E8ECF5"
+borderColor = "#26324A"
+primaryColor = "#58A6FF"
