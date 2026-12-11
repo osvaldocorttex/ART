@@ -1404,7 +1404,25 @@ def limpar_cache_trocas():
 @cache_data_compat(ttl=15, show_spinner=False)
 def _carregar_contas_pagar_raw():
     with conn() as c:
-        return pd.read_sql("SELECT * FROM contas_pagar ORDER BY data_vencimento ASC, id DESC", c)
+        colunas = [linha[1] for linha in c.execute("PRAGMA table_info(contas_pagar)").fetchall()]
+        coluna_id = next(
+            (coluna for coluna in colunas if str(coluna).strip().casefold() == "id"),
+            None,
+        )
+        if coluna_id is None:
+            raise RuntimeError("A tabela contas_pagar não possui uma coluna de identificação 'id'.")
+        outras_colunas = [
+            coluna for coluna in colunas if str(coluna).strip().casefold() != "id"
+        ]
+        selecao_colunas = ", ".join(f'"{coluna}"' for coluna in outras_colunas)
+        df = pd.read_sql(
+            f'SELECT "{coluna_id}" AS id, {selecao_colunas} '
+            f'FROM contas_pagar ORDER BY data_vencimento ASC, id DESC',
+            c,
+        )
+    if "id" not in df.columns:
+        raise RuntimeError("Não foi possível carregar a coluna de identificação 'id' de contas_pagar.")
+    return df
 
 
 @cache_data_compat(ttl=15, show_spinner=False)
@@ -11685,6 +11703,11 @@ with aba17:
             elif "Pagas" in cp_filtro_status:
                 df_cp_status_sel = df_cp_status_sel[df_cp_status_sel["status"] == "PAGO"]
 
+            mask_cp_periodo = df_cp_status_sel["data_vencimento"].between(
+                filtro_ini, filtro_fim, inclusive="both"
+            ).fillna(False)
+            df_cp_periodo = df_cp_status_sel.loc[mask_cp_periodo].copy()
+
             df_cp_f = df_cp_status_sel.copy()
             if cp_filtro_cat != "Todas":
                 df_cp_f = df_cp_f[df_cp_f["categoria"] == cp_filtro_cat]
@@ -11804,13 +11827,17 @@ with aba17:
                 "As datas de Emissão e Vencimento avançam 1 mês; os demais dados (valor, categoria, fornecedor, placa) são copiados iguais "
                 "e o novo lançamento entra como pendente (sem data de pagamento)."
             )
-            st.caption(f"Mostrando apenas os lançamentos com status **{cp_filtro_status}** (independente dos demais filtros acima).")
+            st.caption(
+                f"Mostrando lançamentos com status **{cp_filtro_status}** e vencimento no período global "
+                f"de **{filtro_ini.strftime('%d/%m/%Y')}** a **{filtro_fim.strftime('%d/%m/%Y')}** "
+                "(independente dos demais filtros acima)."
+            )
             mapa_cp_replica = {
                 (
                     f"ID {int(r['id'])} | {str(r.get('descricao') or '')} | Venc. "
                     f"{r['data_vencimento'].strftime('%d/%m/%Y') if pd.notna(r['data_vencimento']) else '-'} | {brl(float(r.get('valor') or 0))}"
                 ): int(r["id"])
-                for _, r in df_cp_status_sel.sort_values(by="id", ascending=False).iterrows()
+                for _, r in df_cp_periodo.sort_values(by="id", ascending=False).iterrows()
             }
             cp_replica_sel = st.multiselect(
                 "Marque os lançamentos para replicar",
@@ -11818,10 +11845,12 @@ with aba17:
                 key="cp_replica_marcados",
             )
             if st.button("🔁 Replicar Marcados para o Próximo Mês", key="btn_cp_replicar_marcados", use_container_width=True):
-                if not cp_replica_sel:
+                ids_cp_replica = [
+                    mapa_cp_replica[item] for item in cp_replica_sel if item in mapa_cp_replica
+                ]
+                if not ids_cp_replica:
                     st.warning("Marque pelo menos um lançamento para replicar.")
                 else:
-                    ids_cp_replica = [mapa_cp_replica[x] for x in cp_replica_sel]
                     novos_ids_cp = []
                     with conn() as c:
                         placeholders_cp_replica = ",".join(["?"] * len(ids_cp_replica))
@@ -11880,13 +11909,17 @@ with aba17:
 
             st.markdown("---")
             st.markdown("#### 🔄 Alterar Status em Massa")
-            st.caption(f"Mostrando apenas os lançamentos com status **{cp_filtro_status}** (independente dos demais filtros acima).")
+            st.caption(
+                f"Mostrando lançamentos com status **{cp_filtro_status}** e vencimento no período global "
+                f"de **{filtro_ini.strftime('%d/%m/%Y')}** a **{filtro_fim.strftime('%d/%m/%Y')}** "
+                "(independente dos demais filtros acima)."
+            )
             mapa_cp_status_massa = {
                 (
                     f"ID {int(r['id'])} | {_CP_STATUS_ICON.get(r['status'], r['status'])} | {str(r.get('descricao') or '')} | Venc. "
                     f"{r['data_vencimento'].strftime('%d/%m/%Y') if pd.notna(r['data_vencimento']) else '-'} | {brl(float(r.get('valor') or 0))}"
                 ): int(r["id"])
-                for _, r in df_cp_status_sel.sort_values(by="id", ascending=False).iterrows()
+                for _, r in df_cp_periodo.sort_values(by="id", ascending=False).iterrows()
             }
             cp_status_massa_sel = st.multiselect(
                 "Marque os lançamentos para alterar o status",
@@ -11907,10 +11940,12 @@ with aba17:
                 cp_forma_pagto_massa = None
 
             if st.button("🔄 Alterar Status dos Marcados", key="btn_cp_status_massa_aplicar", use_container_width=True):
-                if not cp_status_massa_sel:
+                ids_cp_status_massa = [
+                    mapa_cp_status_massa[item] for item in cp_status_massa_sel if item in mapa_cp_status_massa
+                ]
+                if not ids_cp_status_massa:
                     st.warning("Marque pelo menos um lançamento para alterar o status.")
                 else:
-                    ids_cp_status_massa = [mapa_cp_status_massa[x] for x in cp_status_massa_sel]
                     placeholders_cp_sm = ",".join(["?"] * len(ids_cp_status_massa))
                     with conn() as c:
                         if cp_novo_status_massa == "🟢 Marcar como Paga":
@@ -12374,6 +12409,11 @@ with aba_cr:
             elif "Recebidas" in cr_filtro_status:
                 df_cr_status_sel = df_cr_status_sel[df_cr_status_sel["status"] == "RECEBIDO"]
 
+            mask_cr_periodo = df_cr_status_sel["data_vencimento"].between(
+                filtro_ini, filtro_fim, inclusive="both"
+            ).fillna(False)
+            df_cr_periodo_status = df_cr_status_sel.loc[mask_cr_periodo].copy()
+
             df_cr_f = df_cr.copy()
             if "Pendentes" in cr_filtro_status:
                 df_cr_f = df_cr_f[df_cr_f["status"] == "PENDENTE"]
@@ -12487,10 +12527,14 @@ with aba_cr:
                 components.html(html_cr_print, height=1000, scrolling=True)
 
             st.markdown("#### 🔄 Alterar Status em Massa")
-            st.caption(f"Mostrando apenas os lançamentos com status **{cr_filtro_status}** (independente dos demais filtros acima).")
+            st.caption(
+                f"Mostrando lançamentos com status **{cr_filtro_status}** e vencimento no período global "
+                f"de **{filtro_ini.strftime('%d/%m/%Y')}** a **{filtro_fim.strftime('%d/%m/%Y')}** "
+                "(independente dos demais filtros acima)."
+            )
             mapa_cr_status_massa = {
                 f"ID {int(r['id'])} | {_CR_STATUS_ICON.get(r['status'], r['status'])} | {str(r.get('cliente') or '')} | {str(r.get('descricao') or '')} | Venc. {r['data_vencimento'].strftime('%d/%m/%Y') if pd.notna(r['data_vencimento']) else '-'} | {brl(float(r.get('valor') or 0))}": int(r["id"])
-                for _, r in df_cr_status_sel.sort_values(by="id", ascending=False).iterrows()
+                for _, r in df_cr_periodo_status.sort_values(by="id", ascending=False).iterrows()
             }
             cr_status_massa_sel = st.multiselect(
                 "Marque os lançamentos para alterar o status",
@@ -12511,10 +12555,12 @@ with aba_cr:
                 cr_forma_receb_massa = None
 
             if st.button("🔄 Alterar Status dos Marcados", key="btn_cr_status_massa_aplicar", use_container_width=True):
-                if not cr_status_massa_sel:
+                ids_cr_status_massa = [
+                    mapa_cr_status_massa[item] for item in cr_status_massa_sel if item in mapa_cr_status_massa
+                ]
+                if not ids_cr_status_massa:
                     st.warning("Marque pelo menos um lançamento para alterar o status.")
                 else:
-                    ids_cr_status_massa = [mapa_cr_status_massa[x] for x in cr_status_massa_sel]
                     placeholders_cr_sm = ",".join(["?"] * len(ids_cr_status_massa))
                     with conn() as c:
                         if cr_novo_status_massa == "🟢 Marcar como Recebida":
