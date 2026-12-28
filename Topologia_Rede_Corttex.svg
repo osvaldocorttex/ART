@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1240" viewBox="0 0 1920 1240" font-family="Segoe UI, Arial, sans-serif"><defs><filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#12294B" flood-opacity=".15"/></filter>
+<marker id="m16856B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#16856B"/></marker>
+<marker id="m2476C7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#2476C7"/></marker>
+</defs><rect width="1920" height="1240" fill="#fff"/>
+<text x="80" y="82" font-size="38" font-weight="700" fill="#12294B" text-anchor="start" >Topologia de Rede Corttex</text>
+<text x="80" y="116" font-size="20" font-weight="400" fill="#5B6B80" text-anchor="start" >Links de internet, firewalls e túneis VPN IPsec entre as unidades</text>
+<path d="M295 278V318H410V388" fill="none" stroke="#2476C7" stroke-width="3" stroke-linejoin="round"  stroke-dasharray="3 8" stroke-linecap="round"/>
+<path d="M625 278V318H510V388" fill="none" stroke="#2476C7" stroke-width="3" stroke-linejoin="round"  stroke-dasharray="3 8" stroke-linecap="round"/>
+<path d="M1295 278V318H1410V388" fill="none" stroke="#2476C7" stroke-width="3" stroke-linejoin="round"  stroke-dasharray="3 8" stroke-linecap="round"/>
+<path d="M1625 278V318H1510V388" fill="none" stroke="#2476C7" stroke-width="3" stroke-linejoin="round"  stroke-dasharray="3 8" stroke-linecap="round"/>
+<path d="M1105 1080H1332" fill="none" stroke="#2476C7" stroke-width="3" stroke-linejoin="round"  stroke-dasharray="3 8" stroke-linecap="round"/>
+<path d="M611 440H864" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M1056 440H1309" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M556 650H809" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M1111 650H1364" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M611 860H864" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M1056 860H1309" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M460 498V610" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M1460 498V610" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M460 690V802" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M1460 690V802" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M960 708V820" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<path d="M960 900V1022" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<g transform="translate(295,230)"><path d="M-92 48 C-138 48-146-4-104-14 C-104-52-58-66-36-44 C-14-80 48-74 56-38 C92-50 122-22 110 4 C140 14 132 48 98 48Z" fill="#EAF3FC" stroke="#2476C7" stroke-width="2.4" filter="url(#s)"/></g>
+<text x="295" y="226" font-size="15" font-weight="600" fill="#2476C7" text-anchor="middle" letter-spacing="1.5">INTERNET</text>
+<text x="295" y="254" font-size="22" font-weight="700" fill="#12294B" text-anchor="middle" >Algar AMR</text>
+<g transform="translate(625,230)"><path d="M-92 48 C-138 48-146-4-104-14 C-104-52-58-66-36-44 C-14-80 48-74 56-38 C92-50 122-22 110 4 C140 14 132 48 98 48Z" fill="#EAF3FC" stroke="#2476C7" stroke-width="2.4" filter="url(#s)"/></g>
+<text x="625" y="226" font-size="15" font-weight="600" fill="#2476C7" text-anchor="middle" letter-spacing="1.5">INTERNET</text>
+<text x="625" y="254" font-size="22" font-weight="700" fill="#12294B" text-anchor="middle" >Byte Web AMR</text>
+<g transform="translate(1295,230)"><path d="M-92 48 C-138 48-146-4-104-14 C-104-52-58-66-36-44 C-14-80 48-74 56-38 C92-50 122-22 110 4 C140 14 132 48 98 48Z" fill="#EAF3FC" stroke="#2476C7" stroke-width="2.4" filter="url(#s)"/></g>
+<text x="1295" y="226" font-size="15" font-weight="600" fill="#2476C7" text-anchor="middle" letter-spacing="1.5">INTERNET</text>
+<text x="1295" y="254" font-size="22" font-weight="700" fill="#12294B" text-anchor="middle" >Embratel TLS</text>
+<g transform="translate(1625,230)"><path d="M-92 48 C-138 48-146-4-104-14 C-104-52-58-66-36-44 C-14-80 48-74 56-38 C92-50 122-22 110 4 C140 14 132 48 98 48Z" fill="#EAF3FC" stroke="#2476C7" stroke-width="2.4" filter="url(#s)"/></g>
+<text x="1625" y="226" font-size="15" font-weight="600" fill="#2476C7" text-anchor="middle" letter-spacing="1.5">INTERNET</text>
+<text x="1625" y="254" font-size="22" font-weight="700" fill="#12294B" text-anchor="middle" >Telnet TLS</text>
+<g transform="translate(1460,1080)"><path d="M-92 48 C-138 48-146-4-104-14 C-104-52-58-66-36-44 C-14-80 48-74 56-38 C92-50 122-22 110 4 C140 14 132 48 98 48Z" fill="#EAF3FC" stroke="#2476C7" stroke-width="2.4" filter="url(#s)"/></g>
+<text x="1460" y="1076" font-size="15" font-weight="600" fill="#2476C7" text-anchor="middle" letter-spacing="1.5">INTERNET</text>
+<text x="1460" y="1104" font-size="22" font-weight="700" fill="#12294B" text-anchor="middle" >Algar DTC</text>
+<rect x="315.0" y="388.0" width="290" height="104" rx="12" fill="#fff" stroke="#D1493F" stroke-width="2" filter="url(#s)"/>
+<path d="M391.0 388.0H327.0a12 12 0 0 0-12 12V480.0a12 12 0 0 0 12 12H391.0Z" fill="#D1493F"/>
+<g transform="translate(353.0,440) scale(1.15)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0-18 L15-12 V0 C15 10 8 16 0 19 C-8 16-15 10-15 0 V-12Z"/><path d="M-6 0 L-1 5 L7-5"/></g>
+<text x="409.0" y="435" font-size="16" font-weight="600" fill="#5B6B80" text-anchor="start" >FIREWALL</text>
+<text x="409.0" y="462" font-size="23" font-weight="700" fill="#12294B" text-anchor="start" >AMR</text>
+<rect x="1315.0" y="388.0" width="290" height="104" rx="12" fill="#fff" stroke="#D1493F" stroke-width="2" filter="url(#s)"/>
+<path d="M1391.0 388.0H1327.0a12 12 0 0 0-12 12V480.0a12 12 0 0 0 12 12H1391.0Z" fill="#D1493F"/>
+<g transform="translate(1353.0,440) scale(1.15)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0-18 L15-12 V0 C15 10 8 16 0 19 C-8 16-15 10-15 0 V-12Z"/><path d="M-6 0 L-1 5 L7-5"/></g>
+<text x="1409.0" y="435" font-size="16" font-weight="600" fill="#5B6B80" text-anchor="start" >FIREWALL</text>
+<text x="1409.0" y="462" font-size="23" font-weight="700" fill="#12294B" text-anchor="start" >TLS</text>
+<rect x="815.0" y="1028.0" width="290" height="104" rx="12" fill="#fff" stroke="#D1493F" stroke-width="2" filter="url(#s)"/>
+<path d="M891.0 1028.0H827.0a12 12 0 0 0-12 12V1120.0a12 12 0 0 0 12 12H891.0Z" fill="#D1493F"/>
+<g transform="translate(853.0,1080) scale(1.15)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0-18 L15-12 V0 C15 10 8 16 0 19 C-8 16-15 10-15 0 V-12Z"/><path d="M-6 0 L-1 5 L7-5"/></g>
+<text x="909.0" y="1075" font-size="16" font-weight="600" fill="#5B6B80" text-anchor="start" >FIREWALL</text>
+<text x="909.0" y="1102" font-size="23" font-weight="700" fill="#12294B" text-anchor="start" >DTC</text>
+<rect x="815.0" y="598.0" width="290" height="104" rx="12" fill="#fff" stroke="#12294B" stroke-width="2" filter="url(#s)"/>
+<path d="M891.0 598.0H827.0a12 12 0 0 0-12 12V690.0a12 12 0 0 0 12 12H891.0Z" fill="#12294B"/>
+<g transform="translate(853.0,650) scale(1.15)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-16" y="-17" width="32" height="10" rx="2"/><rect x="-16" y="-5" width="32" height="10" rx="2"/><rect x="-16" y="7" width="32" height="10" rx="2"/><path d="M-10-12h.1M-10 0h.1M-10 12h.1M0-12h10M0 0h10M0 12h10"/></g>
+<text x="909.0" y="645" font-size="16" font-weight="600" fill="#5B6B80" text-anchor="start" >DATA CENTER</text>
+<text x="909.0" y="672" font-size="23" font-weight="700" fill="#12294B" text-anchor="start" >Algar SP</text>
+<rect x="315.0" y="808.0" width="290" height="104" rx="12" fill="#fff" stroke="#2476C7" stroke-width="2" filter="url(#s)"/>
+<path d="M391.0 808.0H327.0a12 12 0 0 0-12 12V900.0a12 12 0 0 0 12 12H391.0Z" fill="#2476C7"/>
+<g transform="translate(353.0,860) scale(1.15)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-14 17V-16H5V17M5-5H15V17M-18 17H18M-8-9h.1M-1-9h.1M-8-1h.1M-1-1h.1M-8 7h.1M-1 7h.1M10 3h.1M10 10h.1"/></g>
+<text x="409.0" y="855" font-size="16" font-weight="600" fill="#5B6B80" text-anchor="start" >CORTTEX</text>
+<text x="409.0" y="882" font-size="23" font-weight="700" fill="#12294B" text-anchor="start" >Americana</text>
+<rect x="1315.0" y="808.0" width="290" height="104" rx="12" fill="#fff" stroke="#2476C7" stroke-width="2" filter="url(#s)"/>
+<path d="M1391.0 808.0H1327.0a12 12 0 0 0-12 12V900.0a12 12 0 0 0 12 12H1391.0Z" fill="#2476C7"/>
+<g transform="translate(1353.0,860) scale(1.15)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-14 17V-16H5V17M5-5H15V17M-18 17H18M-8-9h.1M-1-9h.1M-8-1h.1M-1-1h.1M-8 7h.1M-1 7h.1M10 3h.1M10 10h.1"/></g>
+<text x="1409.0" y="855" font-size="16" font-weight="600" fill="#5B6B80" text-anchor="start" >CORTTEX</text>
+<text x="1409.0" y="882" font-size="23" font-weight="700" fill="#12294B" text-anchor="start" >Três Lagoas</text>
+<rect x="870" y="406" width="180" height="68" rx="34" fill="#16856B" filter="url(#s)"/>
+<g transform="translate(908,438) scale(1.1)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-11" y="-2" width="22" height="16" rx="3"/><path d="M-7-2V-8a7 7 0 0 1 14 0V-2M0 5v3"/></g>
+<text x="936" y="447" font-size="20" font-weight="700" fill="#fff" text-anchor="start" >VPN IPsec</text>
+<rect x="370" y="616" width="180" height="68" rx="34" fill="#16856B" filter="url(#s)"/>
+<g transform="translate(408,648) scale(1.1)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-11" y="-2" width="22" height="16" rx="3"/><path d="M-7-2V-8a7 7 0 0 1 14 0V-2M0 5v3"/></g>
+<text x="436" y="657" font-size="20" font-weight="700" fill="#fff" text-anchor="start" >VPN IPsec</text>
+<rect x="1370" y="616" width="180" height="68" rx="34" fill="#16856B" filter="url(#s)"/>
+<g transform="translate(1408,648) scale(1.1)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-11" y="-2" width="22" height="16" rx="3"/><path d="M-7-2V-8a7 7 0 0 1 14 0V-2M0 5v3"/></g>
+<text x="1436" y="657" font-size="20" font-weight="700" fill="#fff" text-anchor="start" >VPN IPsec</text>
+<rect x="870" y="826" width="180" height="68" rx="34" fill="#16856B" filter="url(#s)"/>
+<g transform="translate(908,858) scale(1.1)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-11" y="-2" width="22" height="16" rx="3"/><path d="M-7-2V-8a7 7 0 0 1 14 0V-2M0 5v3"/></g>
+<text x="936" y="867" font-size="20" font-weight="700" fill="#fff" text-anchor="start" >VPN IPsec</text>
+<rect x="80" y="990" width="620" height="170" rx="14" fill="#F6F8FB" stroke="#A9B5C4" stroke-width="2" stroke-dasharray="8 7"/>
+<text x="104" y="1024" font-size="17" font-weight="600" fill="#5B6B80" text-anchor="start" >Unidades sem conexão no diagrama</text>
+<rect x="104.0" y="1048.0" width="272" height="92" rx="12" fill="#fff" stroke="#5B6B80" stroke-width="2" filter="url(#s)"/>
+<path d="M180.0 1048.0H116.0a12 12 0 0 0-12 12V1128.0a12 12 0 0 0 12 12H180.0Z" fill="#5B6B80"/>
+<g transform="translate(142.0,1094) scale(1.15)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-14 17V-16H5V17M5-5H15V17M-18 17H18M-8-9h.1M-1-9h.1M-8-1h.1M-1-1h.1M-8 7h.1M-1 7h.1M10 3h.1M10 10h.1"/></g>
+<text x="198.0" y="1089" font-size="16" font-weight="600" fill="#5B6B80" text-anchor="start" >AVANTI</text>
+<text x="198.0" y="1116" font-size="23" font-weight="700" fill="#12294B" text-anchor="start" >São Paulo</text>
+<rect x="404.0" y="1048.0" width="272" height="92" rx="12" fill="#fff" stroke="#5B6B80" stroke-width="2" filter="url(#s)"/>
+<path d="M480.0 1048.0H416.0a12 12 0 0 0-12 12V1128.0a12 12 0 0 0 12 12H480.0Z" fill="#5B6B80"/>
+<g transform="translate(442.0,1094) scale(1.15)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-14 17V-16H5V17M5-5H15V17M-18 17H18M-8-9h.1M-1-9h.1M-8-1h.1M-1-1h.1M-8 7h.1M-1 7h.1M10 3h.1M10 10h.1"/></g>
+<text x="498.0" y="1089" font-size="16" font-weight="600" fill="#5B6B80" text-anchor="start" >UNIDADE</text>
+<text x="498.0" y="1116" font-size="23" font-weight="700" fill="#12294B" text-anchor="start" >Santa Catarina</text>
+<path d="M1290 1200H1350" fill="none" stroke="#16856B" stroke-width="3" stroke-linejoin="round" marker-start="url(#m16856B)" marker-end="url(#m16856B)" />
+<text x="1364" y="1206" font-size="17" font-weight="400" fill="#5B6B80" text-anchor="start" >Túnel VPN IPsec</text>
+<path d="M1560 1200H1620" fill="none" stroke="#2476C7" stroke-width="3" stroke-linejoin="round"  stroke-dasharray="3 8" stroke-linecap="round"/>
+<text x="1634" y="1206" font-size="17" font-weight="400" fill="#5B6B80" text-anchor="start" >Link de internet</text>
+</svg>

@@ -1,0 +1,219 @@
+==========================================================================
+  MANUAL - ATIVACAO DO DHCP RESERVA
+  Usar quando o DHCP do servidor 10.0.9.2 falhar
+  Versao: 16/12/2026
+==========================================================================
+
+  PRINCIPAL : intralgri  10.0.9.2    DHCP normalmente LIGADO
+  RESERVA   : srvzep     10.0.9.21   DHCP normalmente DESLIGADO
+
+  Como ler:  less manual-dhcp.txt
+             setas = rolar    /texto = buscar    q = sair
+
+  Nos comandos abaixo, digite somente o que vem depois do sinal #
+  (Linux) ou do sinal > (Windows).
+
+
+**************************************************************************
+*  REGRA PRINCIPAL                                                       *
+*  NUNCA deixe os dois DHCPs ligados ao mesmo tempo.                     *
+*  Isso pode causar IP duplicado na rede.                                *
+**************************************************************************
+
+
+--------------------------------------------------------------------------
+RESUMO PARA EMERGENCIA
+--------------------------------------------------------------------------
+
+  LIGAR O RESERVA
+    1. Confirme que o DHCP do 10.0.9.2 esta parado
+    2. No 10.0.9.21:      # iniciar-dhcp
+    3. Teste em um computador
+
+  VOLTAR PARA O PRINCIPAL (nesta ordem)
+    1. No 10.0.9.21:      # parar-dhcp
+    2. No 10.0.9.2:       # systemctl start kea-dhcp4
+    3. No 10.0.9.21:      # kea-backup copiar
+
+
+--------------------------------------------------------------------------
+PASSO 1 - CONFIRMAR O PROBLEMA                     [ servidor 10.0.9.2 ]
+--------------------------------------------------------------------------
+
+  Sintomas: computadores sem rede, com IP 169.254.x.x ou sem conseguir
+  renovar o IP.
+
+  Se o 10.0.9.2 estiver acessivel, rode nele:
+
+      # systemctl is-active kea-dhcp4
+
+  Resultado:
+
+    failed ou inactive    O DHCP parou. Va para o PASSO 2.
+
+    sem acesso ao         Va para o PASSO 2. Se ele voltar, o DHCP dele
+    servidor              inicia sozinho (veja o aviso do PASSO 3).
+
+    active                O DHCP esta rodando. Verifique antes cabo,
+                          switch e rede. Para usar o reserva mesmo
+                          assim, pare o principal:
+                          # systemctl stop kea-dhcp4
+
+  Para ver a causa da falha:
+
+      # journalctl -u kea-dhcp4 -n 50 --no-pager
+
+
+--------------------------------------------------------------------------
+PASSO 2 - VER A ULTIMA COPIA                      [ servidor 10.0.9.21 ]
+--------------------------------------------------------------------------
+
+  Entre como root e rode:
+
+      # kea-backup status
+
+  Deve mostrar DESLIGADO e uma copia recente. Reservas de IP criadas no
+  principal depois dessa data nao existem no reserva.
+
+
+--------------------------------------------------------------------------
+PASSO 3 - LIGAR O RESERVA                         [ servidor 10.0.9.21 ]
+--------------------------------------------------------------------------
+
+      # iniciar-dhcp
+
+  Se aparecer "10.0.9.2 responde na rede":
+    - digite SIM somente se o DHCP dele estiver PARADO
+    - na duvida, tecle Enter para cancelar e volte ao PASSO 1
+
+  Resultado esperado:
+
+      OK: DHCP LIGADO neste servidor.
+      DHCP neste servidor: LIGADO
+
+  ATENCAO: se o 10.0.9.2 for reiniciado, o DHCP dele volta sozinho.
+  Nesse caso, rode parar-dhcp no 10.0.9.21 imediatamente.
+
+  Anote toda reserva de IP criada no 10.0.9.21 neste periodo. A proxima
+  copia substitui a configuracao do reserva.
+
+
+--------------------------------------------------------------------------
+PASSO 4 - TESTAR                                  [ computador Windows ]
+--------------------------------------------------------------------------
+
+  Faca no proprio computador, nao por acesso remoto, porque o primeiro
+  comando derruba a conexao:
+
+      > ipconfig /release
+      > ipconfig /renew
+      > ipconfig /all
+
+  O "Servidor DHCP" deve ser 10.0.9.21. Teste tambem a navegacao e os
+  sistemas internos.
+
+  Os computadores que ja tinham IP continuam funcionando e passam para o
+  reserva aos poucos, em ate 24 horas.
+
+
+--------------------------------------------------------------------------
+PASSO 5 - VOLTAR PARA O PRINCIPAL
+--------------------------------------------------------------------------
+
+  Somente depois de corrigir o 10.0.9.2, e NESTA ORDEM:
+
+  5.1  No 10.0.9.21, desligue o reserva:
+
+      # parar-dhcp
+
+  5.2  No 10.0.9.2, ligue o principal (deve responder "active"):
+
+      # systemctl start kea-dhcp4
+      # systemctl is-active kea-dhcp4
+
+  5.3  Repita o PASSO 4. O "Servidor DHCP" deve ser 10.0.9.2.
+
+  5.4  Cadastre no 10.0.9.2 as reservas anotadas, se houver.
+
+  5.5  No 10.0.9.21, atualize a copia:
+
+      # kea-backup copiar
+
+  Risco: o principal nao conhece os IPs dinamicos entregues pelo reserva.
+  Se aparecer IP duplicado, renove o IP do computador afetado. As reservas
+  fixas nao sao afetadas.
+
+
+--------------------------------------------------------------------------
+PROBLEMAS COMUNS                                  [ servidor 10.0.9.21 ]
+--------------------------------------------------------------------------
+
+  "o DHCP nao iniciou"
+      Veja o erro:
+      # journalctl -u kea-dhcp4 -n 50 --no-pager
+
+  Reserva ligado, mas o computador nao recebe IP
+      # ss -lunp | grep ':67 '
+      Se aparecer kea-dhcp4, verifique a rede e se o switch bloqueia o
+      novo DHCP (DHCP snooping).
+
+  "sem leases copiados"
+      Nenhuma copia foi feita. Continue so em emergencia, pois pode
+      haver IP duplicado.
+
+  "o DHCP esta LIGADO neste servidor" ao copiar
+      E uma protecao. A copia so funciona com o reserva desligado.
+
+  "falha ao ler de 10.0.9.2"
+      O principal esta fora do ar ou recusou a chave SSH. A ultima copia
+      continua valida.
+
+  "configuracao invalida"
+      O reserva nao aceitou a configuracao do principal. A copia anterior
+      foi mantida. Corrija o erro exibido e copie de novo.
+
+  A copia automatica nao roda
+      # grep -E 'kea-backup|BAD FILE' /var/log/cron | tail
+      Se aparecer BAD FILE MODE, corrija a permissao:
+      # chmod 644 /etc/cron.d/kea-backup
+      # systemctl restart crond
+
+
+--------------------------------------------------------------------------
+VERIFICACAO SEMANAL                               [ servidor 10.0.9.21 ]
+--------------------------------------------------------------------------
+
+      # kea-backup status                   DESLIGADO e copia recente
+      # tail -20 /var/log/kea-backup.log    sem mensagens de ERRO
+      # cat /etc/cron.d/kea-backup          agendado de hora em hora
+
+  Depois de criar reservas no 10.0.9.2, rode "kea-backup copiar" para
+  nao esperar a proxima hora.
+
+
+--------------------------------------------------------------------------
+REFERENCIA                                        [ servidor 10.0.9.21 ]
+--------------------------------------------------------------------------
+
+  Comandos
+    iniciar-dhcp          liga o DHCP reserva
+    parar-dhcp            desliga o DHCP reserva
+    kea-backup copiar     copia a configuracao e os leases do 10.0.9.2
+    kea-backup status     mostra a situacao e a data da ultima copia
+
+  Arquivos
+    /etc/kea/kea-dhcp4.conf           configuracao do DHCP
+    /var/lib/kea/kea-leases4.csv      IPs entregues (leases)
+    /usr/local/sbin/kea-backup        script principal
+    /usr/local/sbin/iniciar-dhcp      atalho para ligar
+    /usr/local/sbin/parar-dhcp        atalho para desligar
+    /etc/cron.d/kea-backup            agendamento da copia
+    /var/log/kea-backup.log           resultado das copias automaticas
+    /var/backups/kea/                 10 versoes anteriores
+    /root/.ssh/kea_backup             chave SSH usada na copia
+
+  Nao anote senhas neste arquivo.
+
+==========================================================================
+FIM
+==========================================================================
